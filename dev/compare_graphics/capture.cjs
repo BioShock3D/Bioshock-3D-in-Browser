@@ -29,7 +29,7 @@ global.importScripts('runner.js');
 function msg(type,data){global.onmessage({data:{type,data}})}
 function tick(n,ms){for(let i=0;i<n;i++){t+=ms;callback()}}
 function key(k,on){msg('key',[k,k,on])}
-global.onmessage({data:{type:'init',files:assets,enhanced:hd}});
+global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences:{perspective:process.env.PERSPECTIVE==='1'}}});
 const env=vm.runInThisContext('()=>({game,view:playerView(),entering,journey})');
 if(shot==='Teddy-Bear')msg('level',1);
 else if(shot==='Security-Bot')msg('level',16);

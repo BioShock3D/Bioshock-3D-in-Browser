@@ -5,6 +5,31 @@
 // Track the last 3D color at each pixel. Store RGB565 + 1 so black
 // remains distinct from pixels untouched by the scan converters.
 const SCENE={base:0,c:new Uint32Array(320*240)};
+// Nokia 1.5.2.1 triangle setup at the two scanline calls in bio3d.mod.
+// The parent frame holds the three projected vertices (12 words each).
+// q is reciprocal depth, increasing toward the eye. Interpolate u*q,
+// v*q and q across the screen, then divide only at visible samples.
+function texturePlane(W,parent){
+ const ret=W[parent-1];
+ if((ret!==0x306a4&&ret!==0x30738)||W[parent+133]!==4*(parent+143))return null;
+ const a=parent+143,b=a+12,c=b+12;
+ for(let i=0;i<3;i++){
+   const p=a+i*12;
+   if(W[p+2]<=0||W[p+2]!==W[parent+87+i]||
+      W[p+5]!==W[parent+78+i]||W[p+6]!==W[parent+81+i])return null;
+ }
+ const q=W[a+2],qb=W[b+2],qc=W[c+2];
+ if(q===qb&&q===qc)return null;
+ const x=W[a],y=W[a+1],bx=W[b]-x,by=W[b+1]-y,cx=W[c]-x,cy=W[c+1]-y;
+ const det=bx*cy-by*cx;
+ if(!det)return null;
+ function gradient(f,g,h){
+   const db=g*qb-f*q,dc=h*qc-f*q;
+   return [f*q,(db*cy-dc*by)/det,(dc*bx-db*cx)/det];
+ }
+ return {x,y,q:gradient(1,1,1),u:gradient(W[a+5],W[b+5],W[c+5]),
+         v:gradient(W[a+6],W[b+6],W[c+6])};
+}
 function installSpans(blocks,base){
  function done(r,W,s,bytes){
    let i=s+(bytes>>2);
@@ -22,12 +47,29 @@ function installSpans(blocks,base){
     dx=W[s+(blend?19:17)],stride=W[s+(blend?20:18)],dw=W[s+(blend?16:14)];
    let width=W[s+(blend?17:15)],idx=W[s+(blend?18:16)],x=r[blend?7:5],
     u=blend?W[s+9]:r[9],v=blend?W[s+8]:r[10],z=r[11],rows=W[s+(blend?21:19)];
+   const plane=SCENE.perspective&&texturePlane(W,s+(blend?31:29));
    for(;rows>=0;rows--){
      let n=(width+65535)>>16,j=idx+(x>>16),a=u,b=v,c=z;
+     let uq,vq,q;
+     if(plane){
+       const dx=(x>>16)-plane.x,dy=idx/stride-plane.y;
+       uq=plane.u[0]+dx*plane.u[1]+dy*plane.u[2];
+       vq=plane.v[0]+dx*plane.v[1]+dy*plane.v[2];
+       q=plane.q[0]+dx*plane.q[1]+dy*plane.q[2];
+     }
      for(let i=0;i<n;i++,j++,a=a+ix|0,b=b+iy|0,c=c+iz|0){
        const depth=c>>16;
        if(H[zb+j]>=depth)continue;
-       const color=H[pal+B[tex+((b>>sy)&my)+(((a>>16)>>sx)&mx)]];
+       let tx=a,ty=b;
+       if(plane){
+         const depthQ=q+i*plane.q[1];
+         if(depthQ>0){
+           const scale=65536/depthQ;
+           tx=Math.floor((uq+i*plane.u[1])*scale);
+           ty=Math.floor((vq+i*plane.v[1])*scale);
+         }
+       }
+       const color=H[pal+B[tex+((ty>>sy)&my)+(((tx>>16)>>sx)&mx)]];
        if(color===alpha)continue;
        if(blend){
          const prev=H[target+j];

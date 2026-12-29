@@ -114,14 +114,17 @@ async function check(){
  vm.runInContext('showPreferences({walk:95,look:105})',context);
  assert.equal(rescue.checked,true);assert.equal(walking.value,'95');assert.equal(camera.value,'105');
  openSettings();assert(dialog.open);assert.deepEqual(outgoing.at(-1),['pause',true]);
+ const correction=get("perspective");assert.equal(correction.checked,false);
+ correction.checked=true;correction.onchange();assert.equal(rates().perspective,true);
  rescue.checked=false;rescue.onchange();
  set(walking,70);set(camera,175);
  assert.equal(get('walkValue').textContent,'70%');assert.equal(get('lookValue').textContent,'175%');
- assert.deepEqual(config(),{walk:70,look:175,autoRescue:false});assert.equal(rates().autoRescue,false);
+ assert.deepEqual(config(),{walk:70,look:175,autoRescue:false,perspective:true});assert.equal(rates().autoRescue,false);
  assert.equal(rates().walk,70);assert.equal(rates().look,175);
  get('settingsDone').click();assert(!dialog.open);assert.deepEqual(outgoing.at(-1),['pause',false]);
  // Restore the saved values using the same startup code as a fresh page.
  vm.runInContext('showPreferences(null);readPreferences()',context);
+ assert.equal(correction.checked,true);
  assert.equal(walking.value,'70');assert.equal(camera.value,'175');assert.equal(rescue.checked,false);
  assert(!html.includes('id="quick"'));
  vm.runInContext("post('load','arrival')",context);await phase('play');
@@ -131,7 +134,8 @@ async function check(){
  context.events.keydown({code:'ArrowUp',target:walking,preventDefault(){throw Error('slider key intercepted')}});
  assert.equal(outgoing.length,countPaused,'slider adjustment reached keypad');
  get('defaults').click();assert.equal(rates().walk,100);assert.equal(rates().look,100);
- assert.deepEqual(config(),{walk:100,look:100,autoRescue:true});assert.equal(rates().autoRescue,true);
+ assert.equal(correction.checked,false);assert.equal(rates().perspective,false);
+ assert.deepEqual(config(),{walk:100,look:100,autoRescue:true,perspective:false});assert.equal(rates().autoRescue,true);
  assert.equal(rescue.checked,true);assert.equal(walking.value,'100');assert.equal(camera.value,'100');
  get('settingsDone').click();assert(!dialog.open);assert.deepEqual(outgoing.at(-1),['pause',false]);
  console.log('Settings pause, independent sliders, persistence, keyboard handling, defaults and resume passed.');
