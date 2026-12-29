@@ -18,7 +18,7 @@ Click the display during gameplay to capture the mouse. Move to look and hold le
 
 On wide desktop screens, the side panels show your current bindings. Toggle **Controls → Show desktop control hints** to hide or restore both panels. The browser remembers your choice.
 
-Tap Weapon, Plasmid or Ammo to cycle. Hold to pause combat and open the wheel, drag toward an icon, then release to equip. On PC, hold E, Q or X and use the mouse, scroll wheel or arrow keys. The ammo wheel shows loaded and reserve counts for the equipped firearm.
+Tap Weapon, Plasmid or Ammo to cycle. Hold to pause combat and open the wheel, drag toward an icon, then release to equip. On PC, hold E, Q or X and move the mouse to select. The ammo wheel shows loaded and reserve counts for the equipped firearm.
 
 Open **Controls** to change keys or assign left and right clicks. Selecting a key already in use swaps the two bindings. Changes are saved in this browser. **Reset keys and mouse** restores these defaults without changing sensitivity.
 

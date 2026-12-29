@@ -352,7 +352,11 @@ async function check(){
  await waitFor(()=>vm.runInContext('inventory?.ammo===16',context),'touch ammo switch');
  context.events.keydown({code:'KeyX',target:body,preventDefault(){}});
  await waitFor(()=>!panel.hidden,'PC ammo wheel');
- keystroke('ArrowLeft');assert.equal(label.textContent,'Electric Buck');
+ for(const code of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']){
+   keystroke(code);assert.equal(label.textContent,'Exploding Buck');
+ }
+ panel.onpointermove({...touch(42,115,95),pointerType:'mouse'});
+ assert.equal(label.textContent,'Electric Buck');
  context.events.keyup({code:'KeyX'});
  await waitFor(()=>vm.runInContext('inventory?.ammo===15',context),'PC ammo switch');
  screen.requestPointerLock=()=>{dom.pointerLockElement=screen;dom.events.pointerlockchange()};
@@ -363,12 +367,14 @@ async function check(){
  dom.events.mousemove({movementX:40,movementY:20});
  assert.equal(label.textContent,'Incinerate!');
  context.events.wheel({deltaY:100,timeStamp:3000,deltaMode:0,preventDefault(){}});
+ assert.equal(label.textContent,'Incinerate!');
+ dom.events.mousemove({movementX:-80,movementY:0});
  assert.equal(label.textContent,'Telekinesis');
  context.events.keyup({code:'KeyQ'});
  assert(panel.hidden);
  await waitFor(()=>vm.runInContext('inventory?.plasmid===7',context),'PC equip');
  dom.exitPointerLock();
- console.log('Touch drag, locked pointer, wheel scroll and equip passed.');
+ console.log('Touch drag, locked pointer, ignored scroll and arrow keys, and equip passed.');
  await phase('play');keystroke('KeyP');await phase('menu');
  assert(!elements.has('retryFight'));
  keystroke('KeyP');await phase('play');

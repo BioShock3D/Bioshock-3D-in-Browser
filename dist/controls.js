@@ -355,9 +355,6 @@ function gearPoint(e,relative=false){
  if(relative&&Math.hypot(x,y)>r.width*.52)aimGear(e.clientX-gear.startX,e.clientY-gear.startY);
  else aimGear(x,y);
 }
-function stepGear(step){
- gear.index=(gear.index+step+gear.slots.length)%gear.slots.length;paintGear();
-}
 function finishGear(id,cancel=false){
  if(!gear||gear.id!==id)return;
  const g=gear;gear=null;clearTimeout(g.timer);mark(g.action,false);
@@ -627,13 +624,6 @@ for(const node of [surface,screenView]){
 // A wheel notch acts like one keypad tap. Accumulate small trackpad deltas.
 let wheelTravel=0,lastWheel=0;
 window.addEventListener('wheel',e=>{
- if(gear?.slots&&e.deltaY&&!e.ctrlKey&&!e.metaKey){
-   e.preventDefault();
-   if(e.timeStamp-lastWheel>180||wheelTravel*e.deltaY<0)wheelTravel=0;
-   lastWheel=e.timeStamp;wheelTravel+=e.deltaY;
-   if(e.deltaMode||Math.abs(wheelTravel)>=40){stepGear(Math.sign(wheelTravel));wheelTravel=0}
-   return;
- }
  if(!pauseMenu||panelOpen()||e.ctrlKey||e.metaKey||!e.deltaY)return;
  e.preventDefault();
  if(e.timeStamp-lastWheel>180||wheelTravel*e.deltaY<0)wheelTravel=0;
@@ -666,7 +656,6 @@ window.addEventListener('keydown',e=>{
  if(gear?.slots){
    e.preventDefault();
    if(action==='back'||e.code==='Escape')finishGear(gear.id,true);
-   else if(turnDirections[action])stepGear(['lookLeft','lookUp'].includes(action)?-1:1);
    return;
  }
  if(!action&&/^(Digit|Numpad)[0-9]$/.test(e.code))action='num'+e.code.slice(-1);
