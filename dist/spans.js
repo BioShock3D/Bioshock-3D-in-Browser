@@ -56,6 +56,7 @@ function projectTriangle(r,W,H){
    if(!(Math.abs(x)<8192&&Math.abs(y)<8192))return;
    points.push({x,y,q:524288/z});
  }
+ SCENE.projectionFrame=s;
  SCENE.projected=points;
 }
 
@@ -87,9 +88,15 @@ function texturePlane(W,parent,native=false){
  let q=W[a+2],qb=W[b+2],qc=W[c+2];
  let x=W[a],y=W[a+1],bx=W[b]-x,by=W[b+1]-y,cx=W[c]-x,cy=W[c+1]-y;
  const pts=SCENE.geometry&&SCENE.projected;
- // Clipping can generate a new triangle. Never apply another triangle's plane.
- if(pts&&pts.every((v,i)=>Math.round(v.x)===W[a+12*i]&&
-    Math.round(v.y)===W[a+12*i+1]&&Math.round(v.q)===W[a+12*i+2])){
+ // The screen clipper rounds new vertices and their UVs at the viewport
+ // edges. Each triangle in its fan still belongs to the original plane.
+ // Verify the caller frame, all three depths and the two saved XY pairs
+ // (the third pair lives in registers) before reading pre-clip UVs.
+ const source=parent+140;
+ const original=pts&&SCENE.projectionFrame===source&&pts.every((v,i)=>
+   Math.round(v.q)===W[source+120-i]&&(i===2||
+     (Math.round(v.x)===W[source+126-i]&&Math.round(v.y)===W[source+123-i])));
+ if(original){
    const [A,B,C]=pts;
    x=A.x;y=A.y;bx=B.x-x;by=B.y-y;cx=C.x-x;cy=C.y-y;
    if(native||SCENE.perspective){q=A.q;qb=B.q;qc=C.q}
@@ -101,6 +108,9 @@ function texturePlane(W,parent,native=false){
    const db=g*qb-f*q,dc=h*qc-f*q;
    return [f*q,(db*cy-dc*by)/det,(dc*bx-db*cx)/det];
  }
+ if(original)return {x,y,q:gradient(1,1,1),
+   u:gradient(W[source+117],W[source+115],W[source+113]),
+   v:gradient(W[source+116],W[source+114],W[source+112])};
  return {x,y,q:gradient(1,1,1),u:gradient(W[a+5],W[b+5],W[c+5]),
          v:gradient(W[a+6],W[b+6],W[c+6])};
 }

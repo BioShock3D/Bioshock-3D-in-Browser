@@ -1,6 +1,6 @@
 // Run both optimized affine entries with a synthetic projected triangle.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const {SCENE,installSpans,preciseView,rememberMesh,projectTriangle,useProjection}=vm.runInNewContext(fs.readFileSync(__dirname+'/../dist/spans.js','utf8')+'\n;({SCENE,installSpans,preciseView,rememberMesh,projectTriangle,useProjection})');
+const {SCENE,installSpans,texturePlane,preciseView,rememberMesh,projectTriangle,useProjection}=vm.runInNewContext(fs.readFileSync(__dirname+'/../dist/spans.js','utf8')+'\n;({SCENE,installSpans,texturePlane,preciseView,rememberMesh,projectTriangle,useProjection})');
 const blocks=[];
 installSpans(blocks,0x10000);
 for(const blend of [false,true]){
@@ -65,3 +65,35 @@ console.log('Perspective sampling, blending, depth and fallback passed.');
  assert.equal(SCENE.projected,null);
 }
 console.log('View precision, fractional projection and clipped fallback passed.');
+
+// Screen clipping turns one triangle into a fan. Its rounded edge UVs
+// must not change the original texture plane, even with perspective off.
+{
+ const W=new Int32Array(1024),p=100,s=p+140;
+ W[p-1]=0x306a4;W[p+133]=4*(p+143);
+ SCENE.geometry=true;SCENE.projectionFrame=s;
+ SCENE.projected=[{x:-4,y:0,q:3},{x:4,y:0,q:1},{x:4,y:8,q:1}];
+ for(let i=0;i<3;i++){
+   const {x,y,q}=SCENE.projected[i],a=p+143+12*i;
+   W[s+126-i]=x;W[s+123-i]=y;W[s+120-i]=q;
+   W[s+117-i*2]=x+4;W[s+116-i*2]=y;
+   W[a]=Math.max(x,0);W[a+1]=y;
+   W[a+2]=W[p+87+i]=i===0?2:1;
+   W[a+5]=W[p+78+i]=i===0?3:8;
+   W[a+6]=W[p+81+i]=y;
+ }
+ function atEdge(native){
+   const plane=texturePlane(W,p,native);
+   const evalX=g=>g[0]-plane.x*g[1];
+   return evalX(plane.u)/evalX(plane.q);
+ }
+ SCENE.perspective=false;
+ assert.equal(atEdge(false),4);
+ assert.equal(atEdge(true),2);
+ SCENE.perspective=true;
+ assert.equal(atEdge(false),2);
+ SCENE.projectionFrame++;
+ assert.equal(atEdge(false),3);
+ assert.equal(texturePlane(W,p,true),null);
+}
+console.log('Clipped UVs, perspective modes and stale-frame fallback passed.');
