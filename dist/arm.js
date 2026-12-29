@@ -386,7 +386,7 @@ function processor(mem,host,options={}) {
          if(pc===0x106a40)rememberMesh(r,W);
          if(pc===0x11686c)projectTriangle(r,W,H);
          if(pc===0x116a5c)useProjection(r,W);
-         if(pc===0x30170&&r[14]!==0x116e18)SCENE.projected=null;
+         if(pc===0x30170&&r[14]!==0x116e18)SCENE.surface=SCENE.projected=null;
        }
        let f=blocks[pc>>>2];
        if(!f || pc&3){

@@ -7,7 +7,7 @@ work=$(mktemp -d outputs/grid.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
 render(){
  local shot=$1 caption=$2 x=$3 y=$4 rate=24 fps=24 duration=6
- if [[ $shot == Landing ]]; then rate=25/2; fps=25; duration=11.52; fi
+ if [[ $shot == Landing || $shot == Hall ]]; then rate=25/2; fps=25; duration=11.52; fi
  local inputs=() filters="" mode
  for mode in 0 1 2 3; do
    GEOMETRY=$((mode/2)) PERSPECTIVE=$((mode%2)) node dev/compare_graphics/capture.cjs "$shot" enhanced >"$work/$mode.rgb"
@@ -35,3 +35,5 @@ render(){
 render Landing 'Landing   /   Slow pan' 44 28
 render Teddy-Bear 'Welcome to Rapture' 44 46
 render Turret 'Fontaine arena' 26 71
+render Floor 'Fontaine arena   /   Floor' 55 105
+render Hall 'Landing   /   Walls and ceiling' 94 24

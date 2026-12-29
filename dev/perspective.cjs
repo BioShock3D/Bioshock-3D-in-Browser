@@ -53,7 +53,7 @@ console.log('Perspective sampling, blending, depth and fallback passed.');
  W[s+139]=120;W[s+140]=160;
  H.set([0,1,2],1600);
  for(let i=0;i<3;i++){
-   for(let k=0;k<3;k++)W[700+12*i+k]=W[s+126-i-3*k]=Math.floor(SCENE.mesh.xyz[3*i+k]);
+   for(let k=0;k<3;k++)W[700+12*i+k]=W[s+88+i*8+k]=W[s+126-i-3*k]=Math.floor(SCENE.mesh.xyz[3*i+k]);
  }
  projectTriangle(r,W,H);
  assert(Math.abs(SCENE.projected[0].x-160.625)<0.001);
@@ -97,3 +97,40 @@ console.log('View precision, fractional projection and clipped fallback passed.'
  assert.equal(texturePlane(W,p,true),null);
 }
 console.log('Clipped UVs, perspective modes and stale-frame fallback passed.');
+
+// The original triangle crosses the eye plane. The clipper can emit two
+// pieces with different integer UVs, but both must sample the same surface.
+{
+ const W=new Int32Array(2048),H=new Uint16Array(W.buffer),r=new Int32Array(18);
+ const parent=100,s=parent+140;
+ W[parent-1]=0x306a4;W[parent+133]=4*(parent+143);
+ r[13]=4*s;r[4]=100*65536;r[11]=3;
+ W[s+140]=160;W[s+139]=120;W[s+128]=3;W[s+138]=3200;
+ H.set([0,1,2],1600);
+ for(let i=0;i<3;i++){
+   const a=parent+143+i*12;
+   W[a+2]=W[parent+87+i]=300;
+   W[parent+78+i]=-1; // native perspective path has no affine UV copies
+ }
+ SCENE.geometry=true;SCENE.perspective=false;
+ for(const z of [-10,0,10]){
+   const xyz=[-10,-10,100,10,-10,100,0,20,z];
+   SCENE.mesh={n:3,out:2800,xyz};W[s+136]=2800;
+   for(let i=0;i<3;i++){
+     const v=xyz.slice(3*i,3*i+3);
+     W.set(v,700+12*i);
+     W.set([...v,10+v[0],10+v[1]],s+88+8*i);
+   }
+   projectTriangle(r,W,H);
+   assert.equal(SCENE.projected,null);
+   const plane=texturePlane(W,parent,true);
+   assert(plane);
+   assert(Math.abs(plane.u[0]/plane.q[0]-10)<1e-8);
+   assert(Math.abs(plane.v[0]/plane.q[0]-10)<1e-8);
+   assert.equal(texturePlane(W,parent,false),null);
+   W[700]++;
+   projectTriangle(r,W,H);
+   assert.equal(texturePlane(W,parent,true),null);
+ }
+}
+console.log('Near-plane texture mapping and native scratch isolation passed.');

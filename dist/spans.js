@@ -39,14 +39,42 @@ function rememberMesh(r,W){
  SCENE.mesh={xyz,n,out:r[3]};
 }
 
+// For surfaces crossing the camera, solve on the original triangle before
+// near clipping. Rows are homogeneous screen positions (fX, fY, Z).
+// The three cross products form the inverse up to a common determinant.
+// This avoids dividing by a vertex's Z, which may be zero or negative.
+function surfacePlane(W,s,mesh,indices,focal){
+ const rows=[];
+ for(let i=0;i<3;i++){
+   const v=indices[i],p=(mesh.out>>>2)+12*v,t=s+88+i*8;
+   if(v>=mesh.n||W[p]!==W[t]||W[p+1]!==W[t+1]||W[p+2]!==W[t+2])return null;
+   const j=3*v;
+   rows.push([mesh.xyz[j]*focal,mesh.xyz[j+1]*focal,mesh.xyz[j+2]]);
+ }
+ function cross([x,y,z],[a,b,c]){return [x*b-y*a,y*c-z*b,z*a-x*c]}
+ const [a,b,c]=rows,A=cross(b,c),B=cross(c,a),C=cross(a,b);
+ const det=a[2]*A[0]+a[0]*A[1]+a[1]*A[2];
+ if(!Number.isFinite(det)||Math.abs(det)<1)return null;
+ function gradient(u,v,w){
+   return A.map((n,i)=>(n*u+B[i]*v+C[i]*w)/det);
+ }
+ return {x:W[s+140],y:W[s+139],q:gradient(1,1,1),
+   u:gradient(W[s+91],W[s+99],W[s+107]),v:gradient(W[s+92],W[s+100],W[s+108])};
+}
+
 // Before the reciprocal table drops 15 bits, recover the source vertices.
 // Match the actual clipped input before using any cached coordinates.
 function projectTriangle(r,W,H){
- SCENE.projected=null;
+ SCENE.surface=SCENE.projected=null;
  const s=r[13]>>>2,mesh=SCENE.mesh;
  if(!mesh||r[11]!==3||W[s+136]!==mesh.out)return;
  const first=(W[s+138]>>>1)+W[s+128]-3;
  const focal=r[4]/65536,points=[];
+ SCENE.projectionFrame=s;
+ if(W[s+90]<=20||W[s+98]<=20||W[s+106]<=20){
+   SCENE.surface=surfacePlane(W,s,mesh,H.subarray(first,first+3),focal);
+   return;
+ }
  for(let i=0;i<3;i++){
    const v=H[first+i],p=(mesh.out>>>2)+12*v;
    if(v>=mesh.n||W[p]!==W[s+126-i]||W[p+1]!==W[s+123-i]||W[p+2]!==W[s+120-i])return;
@@ -56,7 +84,6 @@ function projectTriangle(r,W,H){
    if(!(Math.abs(x)<8192&&Math.abs(y)<8192))return;
    points.push({x,y,q:524288/z});
  }
- SCENE.projectionFrame=s;
  SCENE.projected=points;
 }
 
@@ -83,7 +110,7 @@ function texturePlane(W,parent,native=false){
  for(let i=0;i<3;i++){
    const p=a+i*12;
    if(W[p+2]<=0||W[p+2]!==W[parent+87+i]||
-      W[p+5]!==W[parent+78+i]||W[p+6]!==W[parent+81+i])return null;
+      (!native&&(W[p+5]!==W[parent+78+i]||W[p+6]!==W[parent+81+i])))return null;
  }
  let q=W[a+2],qb=W[b+2],qc=W[c+2];
  let x=W[a],y=W[a+1],bx=W[b]-x,by=W[b+1]-y,cx=W[c]-x,cy=W[c+1]-y;
@@ -93,6 +120,9 @@ function texturePlane(W,parent,native=false){
  // Verify the caller frame, all three depths and the two saved XY pairs
  // (the third pair lives in registers) before reading pre-clip UVs.
  const source=parent+140;
+ // The perspective routine does not populate the affine UV scratch slots.
+ if(SCENE.geometry&&(native||SCENE.perspective)&&SCENE.surface&&
+    SCENE.projectionFrame===source)return SCENE.surface;
  const original=pts&&SCENE.projectionFrame===source&&pts.every((v,i)=>
    Math.round(v.q)===W[source+120-i]&&(i===2||
      (Math.round(v.x)===W[source+126-i]&&Math.round(v.y)===W[source+123-i])));

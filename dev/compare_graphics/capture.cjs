@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),z=require('node:zlib');
 const [shot,quality]=process.argv.slice(2);
-const scenes={Landing:null,Bouncer:2,'Rosie-Front':3,Weapons:2,Ambush:0,Turret:4,'Security-Bot':null,'Teddy-Bear':null};
+const scenes={Floor:4,Hall:null,Landing:null,Bouncer:2,'Rosie-Front':3,Weapons:2,Ambush:0,Turret:4,'Security-Bot':null,'Teddy-Bear':null};
 if(!Object.hasOwn(scenes,shot)||!['original','enhanced'].includes(quality))throw Error('Invalid shot or quality');
 const hd=quality==='enhanced',folder=path.resolve(__dirname,'../../dist'),assets={};
 for(const k of ['game','part2','sound']){
@@ -31,7 +31,7 @@ function tick(n,ms){for(let i=0;i<n;i++){t+=ms;callback()}}
 function key(k,on){msg('key',[k,k,on])}
 global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences:{geometry:process.env.GEOMETRY==='1',perspective:process.env.PERSPECTIVE==='1'}}});
 const env=vm.runInThisContext('()=>({game,view:playerView(),entering,journey})');
-if(shot==='Landing')msg('load','arrival');
+if(shot==='Landing'||shot==='Hall')msg('load','arrival');
 else if(shot==='Teddy-Bear')msg('level',1);
 else if(shot==='Security-Bot')msg('level',16);
 else msg('combat',{index:scenes[shot],hd});
@@ -72,10 +72,12 @@ function follow(a,r){
  orbit(w[target]/65536,-w[target+2]/65536,w[target+1]/65536,a,r,-4,5);
 }
 if(shot==='Security-Bot'){journey.boss.next=journey.boss.escort.next=1e7;journey.boss.charge=null;tick(65,50)}
-if(shot==='Turret')for(const s of journey.sentries)s.escort.next=1e7;
+if(shot==='Turret'||shot==='Floor')for(const s of journey.sentries)s.escort.next=1e7;
 for(let i=0;i<144;i++){
  const u=(1-Math.cos(i*Math.PI/143))/2;
  switch(shot){
+ case 'Floor':orbit(-19.5,-92,3.77,-53+25*u,29,-30,27);break;
+ case 'Hall':msg('look',[.14,i===0?20:i>34&&i<114?-.8:0]);break;
  case 'Landing':msg('look',[.1,0]);break;
  case 'Rosie-Front':follow(-155-21*u,48-12*u);break;
  case 'Bouncer':orbit(-101,222,-43.5,178+17*u,49-5*u,-6,6);break;
@@ -96,6 +98,6 @@ for(let i=0;i<144;i++){
    orbit(d[0],d[1],d[2]-14,180-32*u,32-12*u,5);break;
  }
  }
- tick(1,shot==='Landing'?80:1000/24);
+ tick(1,shot==='Landing'||shot==='Hall'?80:1000/24);
  process.stdout.write(Buffer.from(new Uint8Array(frame.buffer,frame.byteOffset,frame.byteLength)));
 }

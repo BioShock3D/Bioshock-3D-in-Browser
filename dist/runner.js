@@ -20,7 +20,7 @@ function setPreferences(values){
  walkRate=rate(values?.walk,50,200);
  lookRate=rate(values?.look,25,250);
  SCENE.geometry=values?.geometry===true;
- SCENE.projected=SCENE.mesh=null;
+ SCENE.surface=SCENE.projected=SCENE.mesh=null;
  SCENE.perspective=values?.perspective===true;
  autoRescue=values?.autoRescue!==false;
  if(!autoRescue)lostSince=null;
