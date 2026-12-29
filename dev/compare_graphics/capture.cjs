@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),z=require('node:zlib');
 const [shot,quality]=process.argv.slice(2);
-const scenes={Bouncer:2,'Rosie-Front':3,Weapons:2,Ambush:0,Turret:4,'Security-Bot':null,'Teddy-Bear':null};
+const scenes={Landing:null,Bouncer:2,'Rosie-Front':3,Weapons:2,Ambush:0,Turret:4,'Security-Bot':null,'Teddy-Bear':null};
 if(!Object.hasOwn(scenes,shot)||!['original','enhanced'].includes(quality))throw Error('Invalid shot or quality');
 const hd=quality==='enhanced',folder=path.resolve(__dirname,'../../dist'),assets={};
 for(const k of ['game','part2','sound']){
@@ -29,9 +29,10 @@ global.importScripts('runner.js');
 function msg(type,data){global.onmessage({data:{type,data}})}
 function tick(n,ms){for(let i=0;i<n;i++){t+=ms;callback()}}
 function key(k,on){msg('key',[k,k,on])}
-global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences:{perspective:process.env.PERSPECTIVE==='1'}}});
+global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences:{geometry:process.env.GEOMETRY==='1',perspective:process.env.PERSPECTIVE==='1'}}});
 const env=vm.runInThisContext('()=>({game,view:playerView(),entering,journey})');
-if(shot==='Teddy-Bear')msg('level',1);
+if(shot==='Landing')msg('load','arrival');
+else if(shot==='Teddy-Bear')msg('level',1);
 else if(shot==='Security-Bot')msg('level',16);
 else msg('combat',{index:scenes[shot],hd});
 for(let j=0;j<480&&env().entering;j++)tick(1,58);
@@ -75,6 +76,7 @@ if(shot==='Turret')for(const s of journey.sentries)s.escort.next=1e7;
 for(let i=0;i<144;i++){
  const u=(1-Math.cos(i*Math.PI/143))/2;
  switch(shot){
+ case 'Landing':msg('look',[.1,0]);break;
  case 'Rosie-Front':follow(-155-21*u,48-12*u);break;
  case 'Bouncer':orbit(-101,222,-43.5,178+17*u,49-5*u,-6,6);break;
  case 'Weapons':
@@ -94,6 +96,6 @@ for(let i=0;i<144;i++){
    orbit(d[0],d[1],d[2]-14,180-32*u,32-12*u,5);break;
  }
  }
- tick(1,1000/24);
+ tick(1,shot==='Landing'?80:1000/24);
  process.stdout.write(Buffer.from(new Uint8Array(frame.buffer,frame.byteOffset,frame.byteLength)));
 }
