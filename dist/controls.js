@@ -304,13 +304,85 @@ guide.addEventListener('close',()=>{editing=null;refreshKeys()});
 refreshKeys();
 let stickPointer=null,viewPointer=null,attackPointer=null;
 function panelOpen(){return byId('finalChoice').open||guide.open||promptBox.open||prefsDialog.open||picker.open||cinema.open||journal.open||chapterChoice.open||keypad.open}
-function sendKey(id,action){
+const gearPanel=byId('gearPanel'),gearDial=byId('gearDial');
+const gearNames=['Wrench','Revolver','Machine Gun','Shotgun','Grenade Launcher','Electro Bolt','Incinerate!','Telekinesis',
+ 'Pistol Rounds','Armor-piercing Pistol','Anti-personnel Pistol',
+ 'Machine Gun Rounds','Armor-piercing Auto','Antipersonnel Auto',
+ '00 Buck','Electric Buck','Exploding Buck','Frag Grenade'];
+let gear=null,inventory=null;
+function beginGear(id,action,e){
+ if(gear)return;
+ const g=gear={id,action,x:0,y:0,startX:e?.clientX,startY:e?.clientY};
+ mark(action,true);
+ g.timer=setTimeout(()=>{
+   if(gear!==g)return;
+   const slots=action==='ammo'?inventory?.rounds.map(r=>r.id):inventory?.slots.filter(i=>(i<5)===(action==='weapon'));
+   if(!slots?.length){
+     finishGear(id,true);
+     notify(action==='ammo'?'Equip a firearm to select ammo':inventory?'No '+(action==='weapon'?'weapons':'plasmids')+' equipped':'Equipment unavailable');
+     return;
+   }
+   g.rounds=action==='ammo'?inventory.rounds:[];
+   g.slots=slots;g.index=Math.max(0,slots.indexOf(inventory[action]));
+   post('gear',null);
+   gearPanel.hidden=false;
+   paintGear();
+   if(g.lastPoint)gearPoint(g.lastPoint,true);
+ },250);
+}
+function paintGear(){
+ const {slots,index}=gear,chosen=slots[index];
+ const round=gear.rounds.find(r=>r.id===chosen);
+ byId('gearName').textContent=gearNames[chosen];
+ byId('gearHelp').textContent=round
+   ? (round.clip||round.reserve?round.clip+' loaded · '+round.reserve+' in reserve':'Empty · unavailable')
+   : 'Select direction · Release to equip';
+ const empty=id=>gear.rounds.some(r=>r.id===id&&!r.clip&&!r.reserve);
+ const coin=(id,x,y,hub)=>'<span class="medal'+(empty(id)?' empty':'')+(hub?' hub':'')+(id===chosen?' selected':'')+'" style="left:'+x+'%;top:'+y+'%;--icon:var(--gear'+id+')"></span>';
+ gearDial.innerHTML=slots.map((id,i)=>{
+   const a=i*2*Math.PI/slots.length;
+   return '<i style="transform:rotate('+a+'rad)"></i>'+coin(id,50+36*Math.sin(a),50-36*Math.cos(a),false);
+ }).join('')+coin(chosen,50,50,true);
+}
+function aimGear(x,y){
+ if(Math.hypot(x,y)<12)return;
+ const n=gear.slots.length,index=(Math.round(Math.atan2(x,-y)*n/(2*Math.PI))+n)%n;
+ if(index!==gear.index){gear.index=index;paintGear()}
+}
+function gearPoint(e,relative=false){
+ const r=gearDial.getBoundingClientRect(),x=e.clientX-r.x-r.width/2,y=e.clientY-r.y-r.height/2;
+ if(relative&&Math.hypot(e.clientX-gear.startX,e.clientY-gear.startY)<12)return;
+ if(relative&&Math.hypot(x,y)>r.width*.52)aimGear(e.clientX-gear.startX,e.clientY-gear.startY);
+ else aimGear(x,y);
+}
+function stepGear(step){
+ gear.index=(gear.index+step+gear.slots.length)%gear.slots.length;paintGear();
+}
+function finishGear(id,cancel=false){
+ if(!gear||gear.id!==id)return;
+ const g=gear;gear=null;clearTimeout(g.timer);mark(g.action,false);
+ if(g.slots){
+   gearPanel.hidden=true;post('gear',cancel?-1:g.slots[g.index]);
+ }else if(!cancel){
+   post('key',[id,g.action,true]);post('key',[id,g.action,false]);
+ }
+}
+gearPanel.onpointermove=e=>{if(gear?.slots&&!locked())gearPoint(e)};
+gearPanel.onpointerdown=e=>{
+ if(!gear?.slots||locked())return;
+ e.preventDefault();e.stopPropagation();gearPoint(e);finishGear(gear.id);
+};
+
+function sendKey(id,action,e){
  if(!loaded||!action||panelOpen()||actions.get(id)===action)return;
+ if(mode==='play'&&(action==='weapon'||action==='plasmid'||action==='ammo'))return beginGear(id,action,e);
+ if(gear?.slots)return;
  clearKey(id);actions.set(id,action);
  if(action==='speed')post('boost',true);else post('key',[id,action,true]);
  mark(action,true);
 }
 function clearKey(id){
+ if(gear?.id===id)return finishGear(id);
  const action=actions.get(id);
  if(!action)return;
  actions.delete(id);
@@ -326,6 +398,7 @@ function mark(action,val){
  }
 }
 function resetInput(keepMouse=false){
+ if(gear)finishGear(gear.id,true);
  if(keepMouse!==true)releaseMouse();
  wheelTravel=0;stickPointer=viewPointer=attackPointer=null;heldKeys.clear();byId('tileTarget').hidden=true;
  for(const id of [...actions.keys()])clearKey(id);
@@ -367,15 +440,24 @@ stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
 };
 for(const b of document.querySelectorAll('button[data-key]')){
  b.onpointerdown=e=>{
-   e.preventDefault();unlock();b.setPointerCapture(e.pointerId);sendKey('p'+e.pointerId,b.dataset.key);
+   e.preventDefault();unlock();b.setPointerCapture(e.pointerId);sendKey('p'+e.pointerId,b.dataset.key,e);
    // Keep Attack captured outside its bounds without taking over a separate screen swipe.
    if(b.dataset.key==='fire'&&mode==='play'&&e.pointerType==='touch'&&!attackPointer&&!panelOpen())
      attackPointer=beginDrag(e);
+ };
+ if(['plasmid','weapon','ammo'].includes(b.dataset.key))b.onpointermove=e=>{
+   if(gear?.id==='p'+e.pointerId){
+     gear.lastPoint={clientX:e.clientX,clientY:e.clientY};
+     if(gear.slots)gearPoint(e,true);
+   }
  };
  if(b.dataset.key==='fire')b.onpointermove=e=>{
    if(attackPointer?.id===e.pointerId)dragCamera(attackPointer,e);
  };
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
+   if(gear?.id==='p'+e.pointerId){
+     finishGear(gear.id,e.type!=='pointerup');return;
+   }
    if(attackPointer?.id===e.pointerId){
      if(e.type==='pointerup')dragCamera(attackPointer,e);
      attackPointer=null;
@@ -510,6 +592,14 @@ document.addEventListener('pointerlockchange',()=>{
  }
 });
 document.addEventListener('mousemove',e=>{
+ if(gear?.slots){
+   if(locked()){
+     gear.x+=e.movementX;gear.y+=e.movementY;
+     const scale=Math.max(1,Math.hypot(gear.x,gear.y)/55);
+     gear.x/=scale;gear.y/=scale;aimGear(gear.x,gear.y);
+   }
+   return;
+ }
  if(locked()&&mode==='play'&&!panelOpen())post('look',[e.movementX*.16,e.movementY*.1376]);
 });
 document.addEventListener('mousedown',e=>{
@@ -537,6 +627,13 @@ for(const node of [surface,screenView]){
 // A wheel notch acts like one keypad tap. Accumulate small trackpad deltas.
 let wheelTravel=0,lastWheel=0;
 window.addEventListener('wheel',e=>{
+ if(gear?.slots&&e.deltaY&&!e.ctrlKey&&!e.metaKey){
+   e.preventDefault();
+   if(e.timeStamp-lastWheel>180||wheelTravel*e.deltaY<0)wheelTravel=0;
+   lastWheel=e.timeStamp;wheelTravel+=e.deltaY;
+   if(e.deltaMode||Math.abs(wheelTravel)>=40){stepGear(Math.sign(wheelTravel));wheelTravel=0}
+   return;
+ }
  if(!pauseMenu||panelOpen()||e.ctrlKey||e.metaKey||!e.deltaY)return;
  e.preventDefault();
  if(e.timeStamp-lastWheel>180||wheelTravel*e.deltaY<0)wheelTravel=0;
@@ -566,6 +663,12 @@ window.addEventListener('keydown',e=>{
  if(panelOpen())return;
  if(['Enter','Space'].includes(e.code)&&e.target.matches('button:focus-visible')&&!locked())return;
  let action=keySlots.find(([slot])=>keyMap[slot]===e.code)?.[0];
+ if(gear?.slots){
+   e.preventDefault();
+   if(action==='back'||e.code==='Escape')finishGear(gear.id,true);
+   else if(turnDirections[action])stepGear(['lookLeft','lookUp'].includes(action)?-1:1);
+   return;
+ }
  if(!action&&/^(Digit|Numpad)[0-9]$/.test(e.code))action='num'+e.code.slice(-1);
  if(!action&&e.code==='NumpadEnter')action='ok';
  if(!action)return;

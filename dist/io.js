@@ -124,9 +124,9 @@ function present(){
  if(smooth&&scene)fxaa(frame,rgba);else rgba.set(frame);
  ctx.putImageData(img,0,0);drawn=true;
 }
-function handle({data:{type,data,mask,mode:state,pauseMenu:inPause,arrow}}){
+function handle({data:{type,data,mask,mode:state,gearInfo,pauseMenu:inPause,arrow}}){
  if(type==='frame'){
-   pauseMenu=!!inPause;
+   inventory=gearInfo;pauseMenu=!!inPause;
    if(state!==mode||!loaded){
      if(loaded&&((state==='play')!==(mode==='play')||mode==='pipes'||state==='pipes'))resetInput();
      mode=state;body.dataset.mode=mode;
