@@ -314,6 +314,69 @@ function classify(){
  }
  return 'play';
 }
+// Slots 0–4 are weapons, 5–7 are plasmids. The handset stores separate
+// current indices and an animation request shared by the two hands.
+let pendingGear=null,choosing=false;
+function gearState(){
+ if(mode!=='play'||entering||stopped||journey?.boss?.take||journey?.arena&&!journey.released)return;
+ const p=playerView()?.player;
+ if(!p)return;
+ const {B,W}=game,slots=[];
+ for(let i=0;i<8;i++){
+   const item=W[(p+504+4*i)>>2];
+   if(item&&B[item+(i<5?91:86)]===1)slots.push(i);
+ }
+ const weapon=W[(p+540)>>2],hand=B[p+560],rounds=[];
+ let ammo=null;
+ if(hand===1&&weapon>0&&slots.includes(weapon)&&weapon<5){
+   const gun=W[(p+504+4*weapon)>>2],base=8+3*(weapon-1);
+   ammo=base+B[gun+148];
+   for(let i=0;i<(weapon===4?1:3);i++){
+     const addr=gun+102+16*i;
+     rounds.push({id:base+i,clip:game.H[(addr+2)>>1],reserve:game.H[addr>>1]});
+   }
+ }
+ return {slots,weapon,plasmid:5+W[(p+544)>>2],hand,ammo,rounds};
+}
+function chooseGear(slot){
+ if(slot===null){
+   if(!paused&&gearState()){choosing=true;clearTimeout(interval)}
+   return;
+ }
+ if(!choosing)return;
+ choosing=false;
+ const state=gearState();
+ if(!paused&&state?.rounds.some(r=>r.id===slot&&(r.clip||r.reserve))){
+   pendingGear=state.ammo===slot?null:{action:'ammo',slot,p:playerView().player,ticks:0};
+ }else if(!paused&&state?.slots.includes(slot)){
+   const hand=slot<5?1:2,action=hand===1?'weapon':'plasmid';
+   if(state.hand!==hand||state[action]!==slot)
+     pendingGear={hand,action,index:slot%5,p:playerView().player,ticks:0};
+ }
+ if(!paused&&!stopped){last=performance.now();interval=setTimeout(run,20)}
+}
+function equipStep(){
+ const q=pendingGear;
+ if(!q)return;
+ if(mode!=='play'||playerView()?.player!==q.p||++q.ticks>30){pendingGear=null;return}
+ if(q.action==='ammo'){
+   // Let the game switch magazines and update its own HUD. Stop on a
+   // weapon change, empty selection or successful switch.
+   const state=gearState();
+   if(state?.ammo===q.slot||!state?.rounds.some(r=>r.id===q.slot&&(r.clip||r.reserve))){
+     pendingGear=null;return;
+   }
+   if(q.ticks%6===1)input('equip','ammo',true);
+   return;
+ }
+ const {B}=game,p=q.p;
+ if(B[p+558]||B[p+559]!==B[p+560]){
+   // +557 is the destination, consumed at the end of the lowering animation.
+   if(B[p+559]===q.hand){B[p+557]=q.index;q.started=true}
+ }else if(q.started)pendingGear=null;
+ else if(q.ticks%4===1)input('equip',q.action,true);
+}
+
 function draw(){
  const pixels=game.screen().slice(),mask=new Uint8Array(pixels.length);
  // Skip pixels overwritten by the HUD after the scene was drawn.
@@ -321,7 +384,7 @@ function draw(){
  SCENE.c.fill(0);
  if(journey?.sentries&&mode==="play")for(const s of journey.sentries)voltageFX(pixels,s,playerView());
  if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
- postMessage({type:'frame',data:pixels,mask,mode,pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
+ postMessage({type:'frame',data:pixels,mask,mode,gearInfo:gearState(),pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
 }
 function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='play'&&journey?.arena&&!journey.released&&drainInput(action))return;
  if(!game||stopped||paused||entering)return;
@@ -345,7 +408,7 @@ function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='pl
  const repeat=mode==='pipes'&&motion[action]?game.now+320:0;
  // A held 1 or 3 opens the handset carousel, which expects keypad navigation.
  // Give every input device a single game tick per switch, including remaps.
- const cycle=mode==='play'&&(k===0xe022||k===0xe024);
+ const cycle=id==='equip'||mode==='play'&&(k===0xe022||k===0xe024);
  // Quick taps must span a handset menu poll, even at high host frame rates.
  const until=inPauseMenu()?game.now+50:0;
  keys.set(id,{action,k,frames:0,up:cycle,repeat,until});
@@ -388,7 +451,7 @@ function run(){
      input('wheel',step,true);input('wheel',step,false);
    }
    if(mode==='play')applyAutoLock();
-   applyLook(dt);
+   equipStep();applyLook(dt);
    // The puzzle consumes direction edges, unlike walking. Leave time
    // for a one-cell nudge before repeating a held stick or arrow.
    if(mode==='pipes'&&keys.size===1){
@@ -444,6 +507,7 @@ function run(){
  }catch(err){fail(err)}
 }
 function clearSession(){
+ choosing=false;pendingGear=null;
  resetGround();
  clearTimeout(interval);exiting=false;keys.clear();resetAxes();manualView=0;boost=false;stopped=false;
  send('silence');
@@ -593,6 +657,7 @@ self.onmessage=({data:m})=>{
    else if(m.type==='chapter')startChapter(m.data);
    else if(m.type==='digits')enterDigits(m.data);
    else if(m.type==='resumeCampaign')resumeCampaign();
+   else if(m.type==='gear')chooseGear(m.data);
    else if(m.type==='wheel'){
      if(inPauseMenu()&&!paused&&menuSteps.length<4&&['up','down'].includes(m.data))menuSteps.push(m.data);
    }
@@ -618,7 +683,7 @@ self.onmessage=({data:m})=>{
    else if(m.type==='boost')boost=m.data;
    else if(m.type==='load')load(m.data);
    else if(m.type==='pause'){
-     paused=m.data;lostSince=null;clearKeys();clearTimeout(interval);last=performance.now();
+     choosing=false;paused=m.data;lostSince=null;clearKeys();clearTimeout(interval);last=performance.now();
      if(!paused&&mode!=='title')interval=setTimeout(run,30);
    }
  }catch(e){fail(e)}

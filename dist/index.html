@@ -65,6 +65,7 @@
   <div class="trim"></div>
   <div class="picture">
    <canvas width="320" height="240" id="screen" tabindex="-1" aria-label="BioShock 3D. Click to capture the mouse during play. On touchscreens, drag to look and tap to attack."></canvas>
+   <div id="gearPanel" hidden><div id="gearName" role="status"></div><div id="gearDial"></div><div id="gearHelp">Select direction · Release to equip</div></div>
    <span id="tileTarget" aria-hidden="true" hidden></span>
    <div id="loading" role="status"><svg><use href="#city"/></svg><strong id="loaderText">Descending to Rapture</strong><div class="meter"></div><small id="detail"></small><button id="retry" hidden>Reload</button></div>
    <div id="devLoading" role="status" hidden><svg><use href="#plans"/></svg><strong id="devStatus"></strong><div class="meter"></div></div>
@@ -279,7 +280,7 @@
   <label for="sideGuideSwitch">Show desktop control hints<input type="checkbox" role="switch" id="sideGuideSwitch" checked></label>
  </div>
  <p>Click the game during play to capture the mouse. Move to look, then hold left click to attack by default. Esc releases the mouse. Press P to pause or go back. Scroll to navigate the pause menu. If capture is unavailable, drag to look.</p>
- <p>On touchscreens, move with the stick, drag to look and tap to attack. Hold Attack and drag the same thumb to aim while firing. In menus, tap to confirm. Press Weapon or Plasmid once per switch. Holding either cycles only once.</p>
+ <p>On touchscreens, move with the stick, drag to look and tap to attack. Hold Attack and drag the same thumb to aim while firing. In menus, tap to confirm. Tap Weapon, Plasmid or Ammo to cycle. Hold and slide toward an icon, then release to equip. On PC, hold the corresponding key and move the mouse to select.</p>
  <h2>Mouse</h2>
  <div class="mouseBindings">
   <label>Left click<select id="primaryMouse"></select></label>
