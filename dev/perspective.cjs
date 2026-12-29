@@ -1,6 +1,6 @@
 // Run both optimized affine entries with a synthetic projected triangle.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const {SCENE,installSpans}=vm.runInNewContext(fs.readFileSync(__dirname+'/../dist/spans.js','utf8')+'\n;({SCENE,installSpans})');
+const {SCENE,installSpans,preciseView,rememberMesh,projectTriangle,useProjection}=vm.runInNewContext(fs.readFileSync(__dirname+'/../dist/spans.js','utf8')+'\n;({SCENE,installSpans,preciseView,rememberMesh,projectTriangle,useProjection})');
 const blocks=[];
 installSpans(blocks,0x10000);
 for(const blend of [false,true]){
@@ -34,3 +34,34 @@ for(const blend of [false,true]){
  assert.equal(sample(true,1,0),original);
 }
 console.log('Perspective sampling, blending, depth and fallback passed.');
+
+// Keep low matrix bits, preserve fractional vertices and reject clipped input.
+{
+ const W=new Int32Array(2048),H=new Uint16Array(W.buffer),r=new Int32Array(18);
+ const dst=300,src=320,s=400;
+ for(let i=0;i<16;i+=5)W[dst+i]=W[src+i]=65536;
+ W[src+2]=-9;
+ r[0]=4*dst;r[1]=4*src;
+ preciseView(r,W);
+ assert.equal(W[dst+2],-9);
+ // Three vertices with z = -128, projected with focal length 320.
+ W.set([16384,0,-8388608, 65536,0,-8388608, 0,65536,-8388608],600);
+ r[13]=s*4;r[1]=600*4;r[2]=3;r[3]=700*4;r[4]=320*65536;r[11]=3;
+ W[s]=3;W[s+1]=dst*4;
+ rememberMesh(r,W);
+ W[s+136]=r[3];W[s+138]=800*4;W[s+128]=3;
+ W[s+139]=120;W[s+140]=160;
+ H.set([0,1,2],1600);
+ for(let i=0;i<3;i++){
+   for(let k=0;k<3;k++)W[700+12*i+k]=W[s+126-i-3*k]=Math.floor(SCENE.mesh.xyz[3*i+k]);
+ }
+ projectTriangle(r,W,H);
+ assert(Math.abs(SCENE.projected[0].x-160.625)<0.001);
+ useProjection(r,W);
+ assert.equal(W[s+126],161);
+ assert.equal(W[s+120],512);
+ assert.equal(r[10],160);
+ projectTriangle(r,W,H);
+ assert.equal(SCENE.projected,null);
+}
+console.log('View precision, fractional projection and clipped fallback passed.');

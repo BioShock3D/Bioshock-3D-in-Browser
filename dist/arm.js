@@ -381,6 +381,13 @@ function processor(mem,host,options={}) {
          r[0]+=0x410;r[1]=0;r[2]=1;pc=BASE+0xd3a48;continue;
        }
        if(pc===BASE+0x1f198&&r[1]===1797&&journey?.boss?.active&&!journey.boss.done)poseArms(journey.boss,r[3]);
+       if(SCENE.geometry){
+         if(pc===0x760ac&&(r[14]===0x6a290||r[14]===0xc6f8c||r[14]===0xa53cc||r[14]===0xa55a0)&&preciseView(r,W)){pc=r[14];continue}
+         if(pc===0x106a40)rememberMesh(r,W);
+         if(pc===0x11686c)projectTriangle(r,W,H);
+         if(pc===0x116a5c)useProjection(r,W);
+         if(pc===0x30170&&r[14]!==0x116e18)SCENE.projected=null;
+       }
        let f=blocks[pc>>>2];
        if(!f || pc&3){
          if(pc<BASE){

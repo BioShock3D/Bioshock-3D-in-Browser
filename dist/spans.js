@@ -5,11 +5,77 @@
 // Track the last 3D color at each pixel. Store RGB565 + 1 so black
 // remains distinct from pixels untouched by the scan converters.
 const SCENE={base:0,c:new Uint32Array(320*240)};
+// Nokia 1.5.2.1 render-only hooks. The applet normally discards six
+// bits from BOTH operands, even when loading a view onto identity.
+function preciseView(r,W){
+ const dst=r[0]>>>2,src=r[1]>>>2;
+ const out=SCENE.matrix||(SCENE.matrix=new Int32Array(16));
+ for(let j=0;j<16;j+=4){
+   for(let i=0;i<4;i++){
+     let sum=0;
+     for(let k=0;k<4;k++)sum+=W[dst+i+4*k]*W[src+j+k];
+     out[i+j]=Math.round(sum/65536);
+   }
+ }
+ W.set(out,dst);
+ return true;
+}
+
+// Preserve fractional model-view results alongside the native 48-byte
+// transformed vertices. Leave the game's vertex and collision buffers alone.
+function rememberMesh(r,W){
+ const s=r[13]>>>2,m=W[s+1]>>>2,n=r[2],src=r[1]>>>2;
+ SCENE.mesh=null;
+ if(W[s]!==3||n<1||n>65535||src+3*n>W.length||m+16>W.length)return;
+ const xyz=SCENE.xyz?.length>=3*n?SCENE.xyz:(SCENE.xyz=new Float64Array(3*n));
+ for(let j=0;j<n*3;j+=3){
+   const x=W[src+j]/65536,y=W[src+j+1]/65536,z=W[src+j+2]/65536;
+   for(let k=0;k<3;k++){
+     const p=m+k;
+     const v=(W[p]*x+W[p+4]*y+W[p+8]*z+W[p+12])/8192;
+     xyz[j+k]=k===0?v:-v;
+   }
+ }
+ SCENE.mesh={xyz,n,out:r[3]};
+}
+
+// Before the reciprocal table drops 15 bits, recover the source vertices.
+// Match the actual clipped input before using any cached coordinates.
+function projectTriangle(r,W,H){
+ SCENE.projected=null;
+ const s=r[13]>>>2,mesh=SCENE.mesh;
+ if(!mesh||r[11]!==3||W[s+136]!==mesh.out)return;
+ const first=(W[s+138]>>>1)+W[s+128]-3;
+ const focal=r[4]/65536,points=[];
+ for(let i=0;i<3;i++){
+   const v=H[first+i],p=(mesh.out>>>2)+12*v;
+   if(v>=mesh.n||W[p]!==W[s+126-i]||W[p+1]!==W[s+123-i]||W[p+2]!==W[s+120-i])return;
+   const j=v*3,z=mesh.xyz[j+2];
+   if(!(z>20&&z<32767))return;
+   const x=W[s+140]+focal*mesh.xyz[j]/z,y=W[s+139]+focal*mesh.xyz[j+1]/z;
+   if(!(Math.abs(x)<8192&&Math.abs(y)<8192))return;
+   points.push({x,y,q:524288/z});
+ }
+ SCENE.projected=points;
+}
+
+// Feed nearest-pixel endpoints to native culling, clipping and coverage.
+// Keep the unrounded plane for the texture samples.
+function useProjection(r,W){
+ const s=r[13]>>>2,points=SCENE.projected;
+ if(!points)return;
+ for(let i=0;i<3;i++){
+   const {x,y,q}=points[i];
+   W[s+120-i]=Math.round(q);
+   if(i===2){r[10]=Math.round(x);r[0]=Math.round(y)-W[s+139]}
+   else{W[s+126-i]=Math.round(x);W[s+123-i]=Math.round(y)}
+ }
+}
 // Nokia 1.5.2.1 triangle setup at the two scanline calls in bio3d.mod.
 // The parent frame holds the three projected vertices (12 words each).
 // q is reciprocal depth, increasing toward the eye. Interpolate u*q,
 // v*q and q across the screen, then divide only at visible samples.
-function texturePlane(W,parent){
+function texturePlane(W,parent,native=false){
  const ret=W[parent-1];
  if((ret!==0x306a4&&ret!==0x30738)||W[parent+133]!==4*(parent+143))return null;
  const a=parent+143,b=a+12,c=b+12;
@@ -18,11 +84,19 @@ function texturePlane(W,parent){
    if(W[p+2]<=0||W[p+2]!==W[parent+87+i]||
       W[p+5]!==W[parent+78+i]||W[p+6]!==W[parent+81+i])return null;
  }
- const q=W[a+2],qb=W[b+2],qc=W[c+2];
- if(q===qb&&q===qc)return null;
- const x=W[a],y=W[a+1],bx=W[b]-x,by=W[b+1]-y,cx=W[c]-x,cy=W[c+1]-y;
+ let q=W[a+2],qb=W[b+2],qc=W[c+2];
+ let x=W[a],y=W[a+1],bx=W[b]-x,by=W[b+1]-y,cx=W[c]-x,cy=W[c+1]-y;
+ const pts=SCENE.geometry&&SCENE.projected;
+ // Clipping can generate a new triangle. Never apply another triangle's plane.
+ if(pts&&pts.every((v,i)=>Math.round(v.x)===W[a+12*i]&&
+    Math.round(v.y)===W[a+12*i+1]&&Math.round(v.q)===W[a+12*i+2])){
+   const [A,B,C]=pts;
+   x=A.x;y=A.y;bx=B.x-x;by=B.y-y;cx=C.x-x;cy=C.y-y;
+   if(native||SCENE.perspective){q=A.q;qb=B.q;qc=C.q}
+   else q=qb=qc=1;
+ }else if(native||!SCENE.perspective||(q===qb&&q===qc))return null;
  const det=bx*cy-by*cx;
- if(!det)return null;
+ if(Math.abs(det)<0.5)return null;
  function gradient(f,g,h){
    const db=g*qb-f*q,dc=h*qc-f*q;
    return [f*q,(db*cy-dc*by)/det,(dc*bx-db*cx)/det];
@@ -47,7 +121,7 @@ function installSpans(blocks,base){
     dx=W[s+(blend?19:17)],stride=W[s+(blend?20:18)],dw=W[s+(blend?16:14)];
    let width=W[s+(blend?17:15)],idx=W[s+(blend?18:16)],x=r[blend?7:5],
     u=blend?W[s+9]:r[9],v=blend?W[s+8]:r[10],z=r[11],rows=W[s+(blend?21:19)];
-   const plane=SCENE.perspective&&texturePlane(W,s+(blend?31:29));
+   const plane=(SCENE.geometry||SCENE.perspective)&&texturePlane(W,s+(blend?31:29));
    for(;rows>=0;rows--){
      let n=(width+65535)>>16,j=idx+(x>>16),a=u,b=v,c=z;
      let uq,vq,q;
@@ -90,6 +164,7 @@ function installSpans(blocks,base){
     dz=W[s+9],dv=W[s+10],du=W[s+11],iy=W[s+12],ix=W[s+13],iz=W[s+14],
     dw=W[s+15],dx=W[s+18],stride=W[s+19],zb=W[s+31]>>>1,
     recip=W[W[(base+0x977b0)>>2]>>>2]>>>2;
+   const plane=SCENE.geometry&&texturePlane(W,s+29,true);
    let idx=r[7],u=r[8],v=r[9],z=r[10],x=W[s+17],width=W[s+16];
    for(let rows=W[s];rows>=0;rows--){
      x=x+dx|0;idx+=stride;u=u+du|0;v=v+dv|0;z=z+dz|0;
@@ -98,7 +173,16 @@ function installSpans(blocks,base){
        const depth=c>>>16;
        if(H[zb+j]>=depth)continue;
        const f=W[recip+depth]>>8;
-       const color=H[pal+B[tex+(((Math.imul(f,b)>>7)>>sy)&my)+(((Math.imul(f,a)>>23)>>sx)&mx)]];
+       let ty=Math.imul(f,b)>>7,tx=Math.imul(f,a)>>23;
+       if(plane){
+         const px=(x>>16)+i-plane.x,py=idx/stride-plane.y;
+         const q=plane.q[0]+px*plane.q[1]+py*plane.q[2];
+         if(q>0){
+           tx=Math.floor((plane.u[0]+px*plane.u[1]+py*plane.u[2])/q);
+           ty=Math.floor(65536*(plane.v[0]+px*plane.v[1]+py*plane.v[2])/q);
+         }
+       }
+       const color=H[pal+B[tex+((ty>>sy)&my)+((tx>>sx)&mx)]];
        if(color!==alpha){H[target+j]=color;H[zb+j]=depth;SCENE.c[target+j-SCENE.base]=color+1}
      }
      width=width+dw|0;
