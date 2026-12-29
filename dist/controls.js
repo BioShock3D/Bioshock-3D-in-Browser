@@ -130,6 +130,8 @@ lockSwitch.onchange=()=>{
  saveAutoLock(lockSwitch.checked);
  post('autoLock',lockSwitch.checked);
 };
+const perspectiveSwitch=byId('perspective');
+const geometrySwitch=byId('geometry');
 const controlPrefs={walk:100,look:100,autoRescue:true};
 const enhancedSwitch=byId('enhanced'),graphicsKey='rapture.enhanced';
 try{enhancedSwitch.checked=localStorage.getItem(graphicsKey)!=='0'}catch{enhancedSwitch.checked=true}
@@ -148,6 +150,8 @@ enhancedSwitch.onchange=()=>{
 const rescueSwitch=byId('autoRescue');
 const sliders=[['walk',byId('walkSpeed'),byId('walkValue')],['look',byId('lookSpeed'),byId('lookValue')]];
 function showPreferences(values){
+ perspectiveSwitch.checked=controlPrefs.perspective=values?.perspective===true;
+ geometrySwitch.checked=controlPrefs.geometry=values?.geometry===true;
  controlPrefs.autoRescue=values?.autoRescue!==false;
  rescueSwitch.checked=controlPrefs.autoRescue;
  for(const [key,input,output] of sliders){
@@ -176,6 +180,8 @@ readPreferences();
 for(const [key,input] of sliders){
  input.oninput=()=>changePreferences({...controlPrefs,[key]:Number(input.value)});
 }
+perspectiveSwitch.onchange=()=>changePreferences({...controlPrefs,perspective:perspectiveSwitch.checked});
+geometrySwitch.onchange=()=>changePreferences({...controlPrefs,geometry:geometrySwitch.checked});
 rescueSwitch.onchange=()=>changePreferences({...controlPrefs,autoRescue:rescueSwitch.checked});
 byId('defaults').onclick=()=>{enhancedSwitch.checked=true;enhancedSwitch.onchange();changePreferences({walk:100,look:100,autoRescue:true})};
 byId('recover').onclick=()=>{resetInput();post('recover');prefsDialog.close()};
