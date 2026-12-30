@@ -454,6 +454,21 @@ async function check(){
  get('matchHD').checked=true;get('launchLevel').click();
  await waitFor(()=>get('devLoading').hidden,'Rapture’s Finest');
  await phase('play');
+ // Native selector order, including the machine gun's reversed special rounds.
+ assert.equal(vm.runInContext("gearCatalog.map(item=>item.cell).join(',')",context),
+   '21,22,23,24,25,26,27,28,11,12,13,17,19,18,14,15,16,20');
+ // Swap two native sprite operands in a private copy. Both the icon bytes
+ // and the selector must follow the game data without changing CSS.
+ const probe=await vm.runInContext(`(async()=>{
+   const files=await unpack('game'),mod=files['bio3d.mod'];
+   const a=0xb4174-0x10000,b=0xb4154-0x10000;
+   [mod[a],mod[b]]=[mod[b],mod[a]];
+   return readGearCatalog(files).map(({icon})=>'url(data:image/bmp;base64,'+encode64(icon)+')');
+ })()`,context);
+ const styles=get('gearDial').style;
+ assert.notEqual(styles['--gear5'],styles['--gear7']);
+ assert.equal(probe[5],styles['--gear7']);
+ assert.equal(probe[7],styles['--gear5']);
  const panel=get('gearPanel'),label=get('gearName');
  const weaponBtn=all.find(x=>x.dataset.key==='weapon');
  weaponBtn.onpointerdown(touch(40,260,80));

@@ -74,8 +74,6 @@ async function record(){
 }
 const renderWheel=require('./wheel-overlay.cjs');
 function encode(count,events){
- for(const [,id,data] of read('game.css').matchAll(/--gear(\d+):url\(data:image\/png;base64,([^)]+)/g))
-   fs.writeFileSync(path.join(tmp,id+'.png'),Buffer.from(data,'base64'));
  const raw=path.join(tmp,'demo.rgb'),out=fs.openSync(raw,'w');
  const rgb=Buffer.alloc(320*240*3);
  for(let n=10;n<count;n++){

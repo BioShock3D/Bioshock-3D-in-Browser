@@ -214,6 +214,7 @@ async function init(){
  if(extra){Object.assign(files,extra);readStory(files);transfer.push(extra['areas.bin'].buffer)}
  else{byId('tab2').disabled=true;byId('tab2').textContent='Part 2 unavailable'}
  readPlans(files);
+ loadGear(files);
  worker.postMessage({type:'init',files,save,autoLock:lockSwitch.checked,enhanced:enhancedSwitch.checked,preferences:{...controlPrefs}},transfer);
  if(borderless)layoutBorderless();
 }
