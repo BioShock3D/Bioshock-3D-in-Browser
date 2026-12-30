@@ -130,6 +130,7 @@ lockSwitch.onchange=()=>{
  saveAutoLock(lockSwitch.checked);
  post('autoLock',lockSwitch.checked);
 };
+const filterSwitch=byId('bilinear'),scaleChoices=[1,2,3];
 const perspectiveSwitch=byId('perspective');
 const geometrySwitch=byId('geometry');
 const fpsSwitch=byId('showFPS'),rateChoices=[0,30,60];
@@ -151,6 +152,10 @@ enhancedSwitch.onchange=()=>{
 const rescueSwitch=byId('autoRescue');
 const sliders=[['walk',byId('walkSpeed'),byId('walkValue')],['look',byId('lookSpeed'),byId('lookValue')]];
 function showPreferences(values){
+ filterSwitch.checked=controlPrefs.bilinear=values?.bilinear===true;
+ const scale=controlPrefs.renderScale=scaleChoices.includes(values?.renderScale)?values.renderScale:1;
+ for(const n of scaleChoices)byId('scale'+n).setAttribute('aria-pressed',String(scale===n));
+ byId('scaleHint').textContent=(320*scale)+' × '+(240*scale)+' pixels. Higher settings may lower FPS. HUD and menus stay at original resolution.';
  perspectiveSwitch.checked=controlPrefs.perspective=values?.perspective===true;
  geometrySwitch.checked=controlPrefs.geometry=values?.geometry===true;
  const rate=values?.framerate??(values?.smoothView===true?30:0);
@@ -186,6 +191,8 @@ readPreferences();
 for(const [key,input] of sliders){
  input.oninput=()=>changePreferences({...controlPrefs,[key]:Number(input.value)});
 }
+filterSwitch.onchange=()=>changePreferences({...controlPrefs,bilinear:filterSwitch.checked});
+for(const n of scaleChoices)byId('scale'+n).onclick=()=>changePreferences({...controlPrefs,renderScale:n});
 perspectiveSwitch.onchange=()=>changePreferences({...controlPrefs,perspective:perspectiveSwitch.checked});
 geometrySwitch.onchange=()=>changePreferences({...controlPrefs,geometry:geometrySwitch.checked});
 for(const n of rateChoices)byId('rate'+n).onclick=()=>changePreferences({...controlPrefs,framerate:n});

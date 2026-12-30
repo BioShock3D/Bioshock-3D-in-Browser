@@ -266,11 +266,22 @@
   </div>
   <p id="rateHint">Original targets 13 FPS. Higher frame rates require a faster device.</p>
  </div>
+ <div class="setting">
+  <div class="settingLabel"><label id="scaleTitle">3D resolution</label></div>
+  <div class="rateButtons scaleButtons" role="group" aria-labelledby="scaleTitle" aria-describedby="scaleHint">
+   <button type="button" id="scale1" aria-pressed="true">1×</button>
+   <button type="button" id="scale2" aria-pressed="false">2×</button>
+   <button type="button" id="scale3" aria-pressed="false">3×</button>
+  </div>
+  <p id="scaleHint"></p>
+ </div>
  </div>
  <div class="rescueOptions">
   <label for="showFPS">Show FPS<input id="showFPS" type="checkbox" role="switch"></label>
   <label for="enhanced">Enhanced graphics<input id="enhanced" type="checkbox" role="switch" aria-describedby="enhancedHint" checked></label>
   <p id="enhancedHint">Uses higher-quality 3D models and textures for characters, weapons and props from the OpenGL ES versions. Changes apply after reloading the game.</p>
+  <label for="bilinear">Bilinear filtering<input id="bilinear" type="checkbox" role="switch" aria-describedby="bilinearHint"></label>
+  <p id="bilinearHint">Smooths blocky textures on 3D surfaces.</p>
   <label for="perspective">Perspective correction<input id="perspective" type="checkbox" role="switch" aria-describedby="perspectiveHint"></label>
   <p id="perspectiveHint">Reduces PS1-style texture warping on angled surfaces.</p>
   <label for="geometry">Geometry stabilization<input id="geometry" type="checkbox" role="switch" aria-describedby="geometryHint"></label>
