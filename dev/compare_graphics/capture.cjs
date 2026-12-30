@@ -1,7 +1,9 @@
-// Drive the same worker as the browser. Emit 144 RGB565 frames on stdout.
+// Emit RGB565 frames on stdout. Standalone shots have 144 frames, reel shots have 240.
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),z=require('node:zlib');
-const [shot,quality]=process.argv.slice(2);
+const [shot,quality,reel]=process.argv.slice(2);
+if(reel&&(!['old','new'].includes(reel)||!['Landing','Teddy-Bear'].includes(shot)))
+ throw Error('The comparison reel supports Landing and Teddy-Bear in old or new mode');
 const scenes={Floor:4,Hall:null,Landing:null,Bouncer:2,'Rosie-Front':3,Weapons:2,Ambush:0,Turret:4,'Security-Bot':null,'Teddy-Bear':null};
 if(!Object.hasOwn(scenes,shot)||!['original','enhanced'].includes(quality))throw Error('Invalid shot or quality');
 const hd=quality==='enhanced',folder=path.resolve(__dirname,'../../dist'),assets={};
@@ -29,7 +31,9 @@ global.importScripts('runner.js');
 function msg(type,data){global.onmessage({data:{type,data}})}
 function tick(n,ms){for(let i=0;i<n;i++){t+=ms;callback()}}
 function key(k,on){msg('key',[k,k,on])}
-global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences:{geometry:process.env.GEOMETRY==='1',perspective:process.env.PERSPECTIVE==='1'}}});
+const preferences=reel?{geometry:reel==='new',perspective:reel==='new',framerate:reel==='new'?60:0}:
+ {geometry:process.env.GEOMETRY==='1',perspective:process.env.PERSPECTIVE==='1'};
+global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences}});;
 const env=vm.runInThisContext('()=>({game,view:playerView(),entering,journey})');
 if(shot==='Landing'||shot==='Hall')msg('load','arrival');
 else if(shot==='Teddy-Bear')msg('level',1);
@@ -73,6 +77,34 @@ function follow(a,r){
 }
 if(shot==='Security-Bot'){journey.boss.next=journey.boss.escort.next=1e7;journey.boss.charge=null;tick(65,50)}
 if(shot==='Turret'||shot==='Floor')for(const s of journey.sentries)s.escort.next=1e7;
+// Four seconds per shot in the version reel. Use the same orbit and
+// pan as the standalone captures with a common 30 Hz simulation clock.
+if(reel){
+ const write=()=>fs.writeSync(1,Buffer.from(frame.buffer,frame.byteOffset,frame.byteLength));
+ const snapshot=new Int32Array(g.W.length);
+ function pose(i,fraction){
+   if(shot==='Landing')msg('look',[.12*fraction,0]);
+   else teddy((1-Math.cos(Math.max(0,i)*Math.PI/119))/2);
+ }
+ // Settle the camera before the first recorded frame.
+ if(shot==='Teddy-Bear')for(let n=0;n<10;n++){pose(0);tick(1,33)}
+ if(shot==='Landing')tick(100,33); // Let the movement tutorial fade.
+ for(let i=0;i<120;i++){
+   const dt=Math.round((i+1)*1000/30)-Math.round(i*1000/30);
+   let half=0;
+   if(reel==='new'&&extraDraw){
+     snapshot.set(g.W);
+     const saved=seed;
+     pose(i-.5,.5);
+     half=17;tick(1,half);write();
+     seed=saved;g.W.set(snapshot);
+   }else write();
+   pose(i,1);
+   tick(1,dt-half);write();
+ }
+ return;
+}
+function teddy(u){orbit(111.7,345.5,56,137-47*u,22-7*u,-25-9*u,8)}
 for(let i=0;i<144;i++){
  const u=(1-Math.cos(i*Math.PI/143))/2;
  switch(shot){
@@ -91,7 +123,7 @@ for(let i=0;i<144;i++){
    if(i%28===18)key('fire',true);
    if(i%28===21)key('fire',false);
    break;
- case 'Teddy-Bear':orbit(111.7,345.5,56,137-47*u,22-7*u,-25-9*u,8);break;
+ case 'Teddy-Bear':teddy(u);break;
  case 'Turret':orbit(-19.5,-92,3.77,-53+38*u,29-5*u,-10,7);break;
  case 'Security-Bot':{
    const d=journey.boss.escort.pos;

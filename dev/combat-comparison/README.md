@@ -2,12 +2,12 @@
 
 Run `bash dev/combat-comparison/compare.sh` from the repository root.
 Use Node 22+, ImageMagick with `convert`, Python 3 with NumPy, and FFmpeg
-with drawtext, libx264, MP3 decoding and AAC encoding. Allow 1 GB of
+with drawtext, libx264, MP3 decoding and AAC encoding. Allow 1.5 GB of
 temporary storage. The script uses the local dist assets and fonts.
 
 Both MP4s and the intermediate files go to `outputs/comparison/`.
 Running the command again replaces them. Append `encode` to reuse the
-existing captures and wheel stills. The three capture logs record
+existing captures and wheel stills. The three combat logs record
 camera and actor samples. Check them first if the comparison fails.
 
 | Video | Left | Right |
@@ -16,10 +16,20 @@ camera and actor samples. Check them first if the comparison fails.
 | v1.3.1 vs v1.4.0 | Original with both corrections disabled | 60 FPS with both corrections |
 
 The version labels represent settings on the current engine. All runs
-use the enhanced models and textures. Each video has 1,302 frames at
-60 FPS (21.7 seconds), with one shared mono effects track.
+use the enhanced models and textures. Both videos run at 60 FPS with a
+single mono effects mix shared by the two sides.
 
-## What to watch
+- The FPS comparison contains the 21.7-second fight (1,302 frames).
+- The version comparison runs 29.7 seconds (1,782 frames). It starts
+  with two shots from `dev/compare_graphics/capture.cjs`. Watch the
+  door frame during the Map 1 landing pan (0–4 seconds), then compare
+  the teddy bear, ribbon and floor tiles during the orbit (4–8 seconds).
+  Water and pipe effects from the game accompany the opening shots.
+
+## What to watch in the fight
+
+These times are relative to the start of combat. Add eight seconds
+for the version comparison.
 
 - Around 2–4 seconds, the Little Sister runs behind the Bouncer.
 - Around 4–7 seconds, compare the edges of the fallen Bouncer's helmet,

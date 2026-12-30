@@ -7,17 +7,20 @@ mix=np.zeros((648*2-36+42)*800)
 bank={name[:-4]:(offset,size) for offset,size,_,name in json.load(open('clips.json')).values() if name.endswith('.qcp')}
 data=open('clips.bin','rb').read()
 cache={}
-def sound(t,key,level,limit=8):
+def overlay(track,t,key,level,limit=8):
  if key not in cache:
   a,n=bank[key]
   raw=subprocess.check_output(['ffmpeg','-loglevel','error','-f','mp3','-i','pipe:0','-ar',str(rate),'-ac','1','-f','f32le','-'],input=data[a:a+n])
   v=np.frombuffer(raw,dtype='<f4')
   cache[key]=v/max(abs(v).max(),.001)
- index=round((t-.6+(.7 if t>=266/30 else 0))*rate)
- v=cache[key][:min(len(mix)-index,round(limit*rate))].copy()
+ index=round(t*rate)
+ v=cache[key][:min(len(track)-index,round(limit*rate))].copy()
  pad=min(len(v)//2,960)
  v[:pad]*=np.linspace(0,1,pad);v[-pad:]*=np.linspace(1,0,pad)
- mix[index:index+len(v)]+=v*level
+ track[index:index+len(v)]+=v*level
+
+def sound(t,key,level,limit=8):
+ overlay(mix,t-.6+(.7 if t>=266/30 else 0),key,level,limit)
 events=json.load(open('old.events'))
 fired=[]
 for at,channel,k,volume,name in events:
@@ -40,6 +43,18 @@ for t in (16.63,17.24,17.88):sound(t,'equip_weapon',.34,.5)
 sound(20.42,'body_slam',.42)
 mix[-7200:]*=np.linspace(1,0,7200)
 mix*=.85/max(abs(mix))
-with wave.open('combat.wav','wb') as w:
- w.setparams((1,2,rate,len(mix),'NONE','NONE'))
- w.writeframes((mix*32767).astype('<i2').tobytes())
+def save(name,track):
+ with wave.open(name,'wb') as w:
+  w.setparams((1,2,rate,len(track),'NONE','NONE'))
+  w.writeframes((track*32767).astype('<i2').tobytes())
+
+save('combat.wav',mix)
+# Each opening shot lasts four seconds. Use environmental effects from
+# the local sound bundle on both sides and fade into the existing fight.
+intro=np.zeros(8*rate)
+overlay(intro,0,'waterfall',.28,4)
+overlay(intro,.55,'pipe_squeaking_bg',.16)
+overlay(intro,3.74,'water dripping',.32)
+overlay(intro,4.4,'pipe_scrape',.15)
+intro[-12000:]*=np.linspace(1,0,12000)
+save('version.wav',np.concatenate((intro,mix)))
