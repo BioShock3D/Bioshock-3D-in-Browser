@@ -214,7 +214,7 @@ function setAA(enabled){
 }
 byId('aaOff').onclick=()=>setAA(false);
 byId('fxaa').onclick=()=>setAA(true);
-byId('defaults').onclick=()=>{setAA(true);enhancedSwitch.checked=true;enhancedSwitch.onchange();changePreferences({walk:100,look:100,autoRescue:true})};
+byId('defaults').onclick=()=>{setAA(false);enhancedSwitch.checked=true;enhancedSwitch.onchange();changePreferences({walk:100,look:100,autoRescue:true})};
 byId('recover').onclick=()=>{resetInput();post('recover');prefsDialog.close()};
 byId('settings').onclick=()=>{prefsDialog.showModal();syncPause()};
 byId('settingsDone').onclick=()=>prefsDialog.close();

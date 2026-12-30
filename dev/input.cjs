@@ -127,12 +127,12 @@ async function check(){
  const selected=id=>get(id)['aria-pressed']==='true';
  assert(!html.slice(0,html.indexOf('</header>')).includes('id="fxaa"'));
  assert(selected('filterOff')&&!selected('bilinear'));
- assert(selected('fxaa')&&!selected('aaOff'));
- get('aaOff').click();
+ assert(selected('aaOff')&&!selected('fxaa'));
+ get('fxaa').click();
  get('bilinear').click();
  get('bilinear').click();
  assert(selected('bilinear')&&!selected('filterOff')&&rates().bilinear);
- assert(selected('aaOff')&&!selected('fxaa'));
+ assert(selected('fxaa')&&!selected('aaOff'));
  get('filterOff').click();assert.equal(rates().bilinear,false);
  get('bilinear').click();
  for(const n of [3,1,2]){
@@ -159,7 +159,7 @@ async function check(){
  // Restore the saved values using the same startup code as a fresh page.
  vm.runInContext('showPreferences(null);readPreferences()',context);
  assert.equal(get('scale2')['aria-pressed'],'true');assert(selected('bilinear')&&!selected('filterOff'));
- assert(selected('aaOff')&&!selected('fxaa'));
+ assert(selected('fxaa')&&!selected('aaOff'));
  assert.equal(get('rate60')['aria-pressed'],'true');assert.equal(fps.checked,true);assert.equal(correction.checked,true);assert.equal(geometry.checked,true);
  assert.equal(walking.value,'70');assert.equal(camera.value,'175');assert.equal(rescue.checked,false);
  assert(!html.includes('id="quick"'));
@@ -183,6 +183,8 @@ async function check(){
  enhanced.checked=true;enhanced.onchange();assert.equal(storage.get('rapture.enhanced'),'1');
  assert(selected('filterOff')&&!selected('bilinear'));
  const aa=get('fxaa');
+ assert(selected('aaOff')&&!selected('fxaa'));assert.equal(storage.get('rapture.fxaa'),'0');
+ aa.click();
  assert.equal(String(aa['aria-pressed']),'true');
  const start=frames.at(-1);
 

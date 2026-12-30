@@ -101,8 +101,8 @@ function mute(set){
  try{localStorage.setItem('rapture.muted',muted?'1':'0')}catch{}
 }
 
-let smooth=true,drawn=false,scene=null;
-try{smooth=localStorage.getItem('rapture.fxaa')!=='0'}catch(e){}
+let smooth=false,drawn=false,scene=null;
+try{smooth=localStorage.getItem('rapture.fxaa')==='1'}catch(e){}
 function fxaa(src,out){
  const W=renderWidth,H=src.length/W,{min,max,abs}=Math;
  out.set(src);
