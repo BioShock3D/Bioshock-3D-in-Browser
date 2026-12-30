@@ -698,3 +698,49 @@ body.rotated #levelPicker #part2{max-height:max(140px,calc(92dvw - 164px));touch
  body.rotated #floorPlan{width:min(90%,40dvw)}
  body.rotated #levelPicker .chapters button{height:36px}
 }
+
+/* The editor uses the actual gameplay controls and their touch targets. */
+/* Keep the title and 42px close target in their own row, including
+   the compact rotated dialog. Leave space for the keyboard outline. */
+#guide h1{display:flex;align-items:center;min-height:44px;padding-right:48px}
+#customize{width:100%;margin:14px 0 8px;color:var(--teal)}
+body[data-touch-focus] dialog :is(button,input[type]):focus-visible{outline:none}
+#customize svg{width:27px}
+body.customizing #console :is(header,.sideGuide,.fpsHint,.movie,.offerActions,.startrow,.selectpad,.pipepad,.functionKeys,.pipeHint,.hackHint,#loading,#devLoading,#gearPanel,#objective,#compass,#tileTarget,#toast){display:none!important}
+body.customizing #console #screen{visibility:hidden}
+body.customizing #console .picture{background:#061519 url(layout-320.webp) center/100% 100% no-repeat}
+body.customizing.borderless #console .picture{background-image:url(layout-512.webp);background-size:cover}
+body.active #console :is(.leftpad,.rightpad,.battlepad,.playing){pointer-events:none}
+body.active #console :is(#movePad,.battlepad button,.playing button){pointer-events:auto}
+body.customizing #console :is(.leftpad,.rightpad){opacity:1}
+body.customizing #console :is(#movePad,#stick,.battlepad button,.playing button,#pause){cursor:grab;touch-action:none}
+body.customizing #console :is(.battlepad button,.playing button,#pause,#movePad){outline:1px dashed #8ffff0b0;outline-offset:5px}
+body.customizing #console #movePad{border-radius:50%}
+body.customizing #console :is(.battlepad button,.playing button,#pause,#movePad).dragging{outline:2px solid var(--teal);filter:drop-shadow(0 0 9px #23dbc6);cursor:grabbing;transform:none;z-index:9}
+#layoutBar{
+ position:absolute;z-index:25;left:50%;transform:translateX(-50%);
+ top:max(9px,env(safe-area-inset-top));display:flex;align-items:center;
+ gap:15px;padding:7px 9px 7px 15px;white-space:nowrap;
+ background:linear-gradient(175deg,#123539fa,#03191cfa);color:var(--ivory);
+ box-shadow:0 5px 24px #0009,inset 0 0 0 3px #061618,inset 0 0 0 4px #946e4277;
+ border:1px solid var(--gold);border-radius:9px
+}
+#layoutBar.below{top:auto;bottom:max(9px,env(safe-area-inset-bottom))}
+.rotated #layoutBar{top:9px}
+.rotated #layoutBar.below{top:auto;bottom:9px}
+.layoutInfo{display:grid;gap:2px}
+.layoutInfo strong{font:20px/1 Bebas,sans-serif;letter-spacing:.11em;color:var(--teal)}
+#layoutHint{font:14px/1.15 Jost,sans-serif}
+.layoutActions{display:flex;align-items:center;gap:3px}
+.layoutActions button{font:17px Bebas,sans-serif;letter-spacing:.05em;padding:0 9px;min-width:37px;height:38px;border-radius:4px}
+.layoutActions button:is(:hover,:focus-visible,[aria-pressed=true]){background:#1c4b4d;color:var(--teal)}
+.layoutActions svg{width:21px;height:21px}
+#layoutSave{background:linear-gradient(#fff0bb,#d3a265);color:#051c1d;padding-inline:17px}
+#layoutSwitch,#layoutDock{padding-inline:5px}
+@media (max-width:540px){
+ body:not(.borderless) #layoutBar{flex-direction:column;gap:5px;padding:9px 10px}
+ body:not(.borderless) .layoutInfo{display:flex;align-items:center;gap:10px}
+}
+@media(max-width:360px){
+ .layoutActions button{padding-inline:6px;font-size:16px}
+}

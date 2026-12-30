@@ -89,7 +89,7 @@ function unlock(){
 }
 function syncAudio(){
  if(!audio)return;
- if(document.hidden||document.querySelector('dialog[open]'))audio.suspend().catch(()=>{});
+ if(document.hidden||layoutEditor.active||document.querySelector('dialog[open]'))audio.suspend().catch(()=>{});
  else if(allowAudio)audio.resume().catch(()=>{});
 }
 function mute(set){
@@ -159,7 +159,8 @@ function handle({data:{type,data,mask,width,mode:state,gearInfo,pauseMenu:inPaus
    if(state!==mode||!loaded){
      if(loaded&&((state==='play')!==(mode==='play')||mode==='pipes'||state==='pipes'))resetInput();
      mode=state;body.dataset.mode=mode;
-     body.classList.toggle('active',mode==='play');
+     body.classList.toggle('active',mode==='play'||layoutEditor.active);
+     layoutEditor.apply();
      body.classList.toggle('intro',mode==='film'||mode==='story'||mode==='loading');
      byId('loading').hidden=true;loaded=true;byId('dev').disabled=false;
    }
