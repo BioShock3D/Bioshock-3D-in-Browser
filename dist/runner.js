@@ -19,13 +19,39 @@ function setPreferences(values){
  const rate=(value,low,high)=>Number.isFinite(value)?Math.max(low,Math.min(high,value))/100:1;
  walkRate=rate(values?.walk,50,200);
  lookRate=rate(values?.look,25,250);
+ smoothView=values?.smoothView===true;
+ eyePose=null;
  SCENE.geometry=values?.geometry===true;
  SCENE.surface=SCENE.projected=SCENE.mesh=null;
  SCENE.perspective=values?.perspective===true;
  autoRescue=values?.autoRescue!==false;
  if(!autoRescue)lostSince=null;
 }
+// The applet's 0x645a4 gate limits the entire simulation to 13 Hz.
+// Both campaigns already draw every worker tick. Capture the eye (including
+// crouch and head bob) while the game builds its view on a simulation tick.
+const SIM_MS=1000/13,FRAME_MS=1000/30;
+let smoothView=false,eyePose=null;
+function recordEye(cam){
+ if(!smoothView||mode!=='play')return;
+ const at=(cam+172)>>2,to=game.W.slice(at,at+3),time=game.now;
+ const continuous=eyePose?.cam===cam&&time>eyePose.time&&
+   time-eyePose.time<=2*SIM_MS&&nearby(to,eyePose.to,18);
+ eyePose={cam,from:continuous?eyePose.to:to,to,time};
+}
+function renderView(){
+ if(!smoothView||!eyePose||mode!=='play')return;
+ const v=playerView();
+ if(v?.cam!==eyePose.cam||!canWalk(v)||classify()!=='play')return;
+ const {time,from,to}=eyePose,age=game.now-time;
+ if(age<0||age>2*SIM_MS)return;
+ // Blend translation only, never extrapolating past a collision. The
+ // current look basis is used immediately, including between simulation ticks.
+ const t=Math.min(1,(age+FRAME_MS)/SIM_MS);
+ return {cam:v.cam,eye:from.map((x,i)=>Math.round(x+(to[i]-x)*t))};
+}
 function resetAxes(){
+ eyePose=null;
  stickAxes.fill(0);lookDelta.fill(0);turnAxes.fill(0);
  tileTaps.length=0;menuSteps.length=0;
 }
@@ -648,7 +674,7 @@ self.onmessage=({data:m})=>{
      Object.assign(m.files,hdActive?enhanced:standard);
      saved=m.save;files=m.files;baseFiles={...files};
      game=machine(files['bio3d.mod'],files,{
-       movement,floorProbe,partTwo:()=>!!journey,
+       recordEye,renderView,movement,floorProbe,partTwo:()=>!!journey,
        manualLook:player=>mode==='play'&&manualView!==0&&manualView===player,
        warn:(...args)=>console.debug('BREW',...args),
        save:(name,b)=>{if(!campaign&&name==='savedata.dat'){saved=b?.slice();send('save',saved)}},

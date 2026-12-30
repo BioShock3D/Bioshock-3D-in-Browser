@@ -2,7 +2,7 @@
    r[16] is an NZ result, r[17] the carry, r[18] the signed overflow.
    Guest branches change the dispatcher index, never the host call stack. */
 'use strict';
-const BASE=0x10000, EXIT=0xf000;
+const BASE=0x10000, EXIT=0xf000, VIEW_RETURN=0xeff0;
 const hex=n=>(n>>>0).toString(16);
 function processor(mem,host,options={}) {
  const r=new Int32Array(20), B=new Uint8Array(mem), S=new Int8Array(mem),
@@ -303,7 +303,7 @@ function processor(mem,host,options={}) {
  function call(addr,...args){
    pc=addr;r[13]=mem.byteLength-1024;r[14]=EXIT;
    for(let i=0;i<4;i++)r[i]=args[i]||0;
-   let pendingDraw=null;
+   let pendingDraw=null,savedDraw=null;
    let left=jit?10000000:100000000;
    try{
      while(pc!==EXIT){
@@ -381,6 +381,28 @@ function processor(mem,host,options={}) {
          r[0]+=0x410;r[1]=0;r[2]=1;pc=BASE+0xd3a48;continue;
        }
        if(pc===BASE+0x1f198&&r[1]===1797&&journey?.boss?.active&&!journey.boss.done)poseArms(journey.boss,r[3]);
+       // Nokia 1.5.2.1: sample the player's eye before it is lowered back
+       // to the feet. On gameplay draws, call just the native view builder
+       // with a temporary eye vector. Never invoke another simulation step.
+       if(pc===0xde6a8&&r[14]===0xd5c6c)options.recordEye?.(r[0]);
+       if(pc===0x9f9f4&&r[14]===0x32f40&&!savedDraw){
+         const view=options.renderView?.();
+         if(view){
+           const cam=view.cam>>>2;
+           savedDraw={regs:r.slice(),cam,clip:W.slice(cam+1,cam+17),matrix:W.slice(cam+27,cam+43)};
+           r[13]-=16;
+           W.set(view.eye,r[13]>>>2);
+           r[0]=view.cam;r[2]=r[13];r[3]=view.cam+196;
+           r[14]=VIEW_RETURN;pc=0x64c6c;continue;
+         }
+       }else if(pc===VIEW_RETURN&&savedDraw){
+         r.set(savedDraw.regs);pc=0x9f9f4;
+       }else if(pc===0x32f40&&savedDraw){
+         // Gameplay and save snapshots see the native matrices.
+         W.set(savedDraw.clip,savedDraw.cam+1);
+         W.set(savedDraw.matrix,savedDraw.cam+27);
+         savedDraw=null;
+       }
        if(SCENE.geometry){
          if(pc===0x760ac&&(r[14]===0x6a290||r[14]===0xc6f8c||r[14]===0xa53cc||r[14]===0xa55a0)&&preciseView(r,W)){pc=r[14];continue}
          if(pc===0x106a40)rememberMesh(r,W);
