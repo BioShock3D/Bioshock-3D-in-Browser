@@ -50,7 +50,6 @@
  <div class="brand"><svg><use href="#city"/></svg><span>BioShock <b>3D</b></span><small id="fpsCounter" hidden>— FPS</small></div>
  <nav aria-label="Player settings">
   <button id="dev" title="Dev menu (L)" aria-label="Dev menu" aria-haspopup="dialog" aria-controls="levelPicker" disabled><svg><use href="#plans"/></svg><b id="devLabel">Dev</b></button>
-  <button id="fxaa" title="FXAA" aria-label="FXAA">FXAA</button>
   <button id="controls" title="Controls (H)" aria-label="Controls"><svg><use href="#gamepad"/></svg><span>Controls</span></button>
   <button id="settings" title="Settings (comma)" aria-label="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg><use href="#gear"/></svg><span>Settings</span></button>
   <i></i>
@@ -275,13 +274,27 @@
   </div>
   <p id="scaleHint"></p>
  </div>
+ <div class="setting">
+  <div class="settingLabel"><label id="filterTitle">Texture filtering</label></div>
+  <div class="rateButtons graphicsPair" role="group" aria-labelledby="filterTitle" aria-describedby="filterHint">
+   <button type="button" id="filterOff" aria-pressed="true">Off</button>
+   <button type="button" id="bilinear" aria-pressed="false">Bilinear</button>
+  </div>
+  <p id="filterHint">Bilinear filtering smooths blocky textures on 3D surfaces.</p>
+ </div>
+ <div class="setting">
+  <div class="settingLabel"><label id="aaTitle">Anti-aliasing</label></div>
+  <div class="rateButtons graphicsPair" role="group" aria-labelledby="aaTitle" aria-describedby="aaHint">
+   <button type="button" id="aaOff" aria-pressed="false">Off</button>
+   <button type="button" id="fxaa" aria-pressed="true">FXAA</button>
+  </div>
+  <p id="aaHint">FXAA softens jagged edges in the 3D scene.</p>
+ </div>
  </div>
  <div class="rescueOptions">
   <label for="showFPS">Show FPS<input id="showFPS" type="checkbox" role="switch"></label>
   <label for="enhanced">Enhanced graphics<input id="enhanced" type="checkbox" role="switch" aria-describedby="enhancedHint" checked></label>
   <p id="enhancedHint">Uses higher-quality 3D models and textures for characters, weapons and props from the OpenGL ES versions. Changes apply after reloading the game.</p>
-  <label for="bilinear">Bilinear filtering<input id="bilinear" type="checkbox" role="switch" aria-describedby="bilinearHint"></label>
-  <p id="bilinearHint">Smooths blocky textures on 3D surfaces.</p>
   <label for="perspective">Perspective correction<input id="perspective" type="checkbox" role="switch" aria-describedby="perspectiveHint"></label>
   <p id="perspectiveHint">Reduces PS1-style texture warping on angled surfaces.</p>
   <label for="geometry">Geometry stabilization<input id="geometry" type="checkbox" role="switch" aria-describedby="geometryHint"></label>

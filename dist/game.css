@@ -20,7 +20,6 @@ header{position:absolute;top:env(safe-area-inset-top);height:var(--shelf);left:m
 .brand svg{width:1.55em;height:1.25em;margin-top:-.13em}
 nav{gap:10px;color:var(--ivory)}
 nav button{height:44px;min-width:42px;font-size:16px;letter-spacing:.045em}
-#fxaa{font:18px Bebas,sans-serif;letter-spacing:.025em}
 nav button:hover{color:#fff;filter:drop-shadow(0 0 7px #ffd783)}
 nav button svg{width:25px;height:25px}
 nav button#controls svg{width:27px;height:27px}
@@ -355,7 +354,7 @@ body:has(#devLoading:not([hidden])) :is(.under,.leftpad,.rightpad,.functionKeys,
  nav button{min-width:36px}
  #settings{margin-left:0}
 }
-/* When the header shares the monitor's row, keep all six buttons in the side gutter. */
+/* When the header shares the monitor's row, keep the buttons in the side gutter. */
 @media (orientation:landscape) and (max-height:550px){
  nav{align-self:flex-start;display:grid;grid-template-columns:repeat(3,40px);gap:0}
  #settings{margin-left:0}
@@ -610,7 +609,8 @@ body.desktop.active:not(.mouseLocked) .fpsHint{display:block;color:#c6e8de;text-
 .rateButtons button[aria-pressed=true]{background:linear-gradient(#ffedc2,#d2aa6c);color:#14201f}
 .rateButtons button:focus-visible{outline-offset:1px}
 .scaleButtons{grid-template-columns:repeat(3,1fr)}
-#scaleHint,#rateHint{font-size:14px;line-height:1.35;color:#b6ceca;margin:7px 0 0}
+.graphicsPair{grid-template-columns:repeat(2,1fr)}
+#scaleHint,#rateHint,#filterHint,#aaHint{font-size:14px;line-height:1.35;color:#b6ceca;margin:7px 0 0}
 .brand{position:relative}
 #fpsCounter{position:absolute;top:calc(100% + 3px);left:0;color:var(--teal);font:17px/1 Bebas,sans-serif;letter-spacing:.075em;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #001012}
 body:not(.active) #fpsCounter{display:none}
