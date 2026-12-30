@@ -7,7 +7,7 @@ const dist=path.resolve(__dirname,'../dist'),standalone=process.argv[2],file=n=>
 const html=fs.readFileSync(standalone||path.join(dist,'index.html'),'utf8');
 const all=[],elements=new Map(),frames=[],storage=new Map(),outgoing=[],incoming=[];
 let thread;
-const mock=(o={})=>Object.assign(o,{append(...children){(this.children??=[]).push(...children)},getAttribute(k){return this[k]},style:{setProperty(k,v){this[k]=v}},click(){this.onclick?.({detail:0})},dataset:{},classList:{toggle(){}},events:{},
+const mock=(o={})=>Object.assign(o,{contains(node){return this===node},append(...children){(this.children??=[]).push(...children)},getAttribute(k){return this[k]},style:{setProperty(k,v){this[k]=v}},click(){this.onclick?.({detail:0})},dataset:{},classList:{toggle(){}},events:{},
   addEventListener(type,fn){this.events[type]=fn},
   getBoundingClientRect(){return {x:0,y:0,width:150,height:150}},
   setPointerCapture(){},setAttribute(k,v){this[k]=k==='hidden'?true:v},removeAttribute(k){delete this[k]},focus(){},matches(){return false},
@@ -102,6 +102,64 @@ async function check(){
  await full.onclick();checkView('Exit full screen');
  delete context.GameWindow;delete root.requestFullscreen;dom.events.fullscreenchange();
  console.log('Fullscreen routing passed for browser, WebKit, denied viewer and APK.');
+ for(const pointerType of ['touch','pen']){
+   dom.events.pointerdown({pointerType});
+   assert.equal(body.dataset.touchFocus,'');
+   dom.events.keydown({code:'Tab'});
+   assert.equal(body.dataset.touchFocus,undefined);
+ }
+ // Exercise the actual editor without loading a level or moving the player.
+ const editorSurface=get('console'),attack=get('hudAttack'),pad=get('movePad');
+ const layoutKey='rapture.interface.v1';
+ const savedLayouts=()=>JSON.parse(storage.get(layoutKey));
+ const oldBounds=editorSurface.getBoundingClientRect;
+ editorSurface.getBoundingClientRect=()=>({x:0,y:0,width:context.innerWidth,height:context.innerHeight});
+ const resizeLayout=(w,h)=>{
+   context.innerWidth=w;context.innerHeight=h;
+   vm.runInContext('layoutEditor.apply()',context);
+ };
+ function dragControl(target,x,y){
+   for(const type of ['pointerdown','pointermove','pointerup']){
+     const e={...touch(81,type==='pointerdown'?0:x,type==='pointerdown'?0:y),type,target,button:0,stopImmediatePropagation(){}};
+     editorSurface.events[type](e);
+   }
+ }
+ resizeLayout(400,800);
+ get('controls').click();get('customize').click();
+ assert.equal(get('layoutMode').textContent,'portrait');
+ const pausedCount=outgoing.length;
+ dragControl(attack,125,325);
+ assert.equal(attack.style.translate,'125px 325px');
+ get('layoutSwitch').click();
+ assert.equal(get('layoutMode').textContent,'borderless');
+ assert.equal(attack.style.translate,'');
+ dragControl(pad,125,325);
+ assert.equal(pad.style.translate,'325px -125px','rotated drag');
+ get('layoutSwitch').click();
+ assert.equal(attack.style.translate,'125px 325px');
+ resizeLayout(800,400);
+ assert.equal(get('layoutMode').textContent,'landscape');
+ dragControl(attack,525,125);
+ assert.equal(outgoing.length,pausedCount,'editor sent gameplay input');
+ get('layoutSave').click();
+ const layouts=savedLayouts();
+ assert.deepEqual(layouts.portrait.hudAttack,[.5,.5]);
+ assert.deepEqual(layouts.landscape.hudAttack,[.75,.5]);
+ assert.deepEqual(layouts.borderless.movePad,[.5,.5]);
+ assert.equal(attack.style.translate,'','menu must retain default positions');
+ get('customize').click();resizeLayout(1000,500);
+ assert.equal(attack.style.translate,'675px 175px','positions scale with the display');
+ get('layoutReset').click();assert.equal(attack.style.translate,'');
+ get('layoutCancel').click();assert.deepEqual(savedLayouts(),layouts);
+ get('customize').click();get('layoutReset').click();get('layoutSave').click();
+ assert.deepEqual(savedLayouts().landscape,{});
+ assert.deepEqual(savedLayouts().portrait,layouts.portrait);
+ assert.deepEqual(savedLayouts().borderless,layouts.borderless);
+ get('customize').click();resizeLayout(400,800);
+ get('layoutReset').click();get('layoutSwitch').click();get('layoutReset').click();
+ get('layoutSave').click();get('guideDone').click();
+ editorSurface.getBoundingClientRect=oldBounds;
+ console.log('Independent HUD layouts, rotation, resize, save, cancel and scoped reset passed.');
  const dialog=get('preferences'),walking=get('walkSpeed'),camera=get('lookSpeed'),rescue=get('autoRescue');
  const config=()=>JSON.parse(storage.get('rapture.controls.v1'));
  const set=(el,n)=>{el.value=String(n);el.oninput()};
@@ -177,6 +235,13 @@ async function check(){
  await get('borderless').onclick();
  await waitFor(()=>get('screen').width===640,'restored 4:3');
  console.log('Borderless, portrait axes and exit passed.');
+ editorSurface.getBoundingClientRect=()=>({x:0,y:0,width:800,height:375});
+ get('controls').click();get('customize').click();
+ dragControl(attack,400,105);get('layoutSave').click();
+ assert.equal(attack.style.translate,'400px 105px','live attack button follows the saved layout');
+ get('customize').click();get('layoutReset').click();get('layoutSave').click();
+ assert.equal(attack.style.translate,'');
+ get('guideDone').click();editorSurface.getBoundingClientRect=oldBounds;
  context.events.keydown({code:'Comma',target:body,preventDefault(){}});
  assert(dialog.open);assert.deepEqual(outgoing.at(-1),['pause',true]);
  const countPaused=outgoing.length;

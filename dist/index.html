@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BioShock 3D">
 <title>BioShock 3D · Mobile</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/jpeg" sizes="64x64" href="favicon.jpg">
 <link rel="stylesheet" href="game.css">
 </head>
 <body data-mode="title">
@@ -93,14 +93,14 @@
   </div>
   <div class="fpsHint" id="fpsHint">Click the game to capture the mouse</div>
   <div class="playing">
-   <button data-key="lsk" title="Reload / refill EVE (R)"><svg><use href="#reload"/></svg>Reload</button>
-   <button data-key="ammo" title="Change ammo (X)"><svg><use href="#ammo"/></svg>Ammo</button>
-   <button data-key="rsk" title="First aid (V)"><svg><use href="#plus"/></svg>Heal</button>
+   <button id="hudReload" data-key="lsk" title="Reload / refill EVE (R)"><svg><use href="#reload"/></svg>Reload</button>
+   <button id="hudAmmo" data-key="ammo" title="Change ammo (X)"><svg><use href="#ammo"/></svg>Ammo</button>
+   <button id="hudHeal" data-key="rsk" title="First aid (V)"><svg><use href="#plus"/></svg>Heal</button>
   </div>
  </div>
 </div>
 <section class="leftpad" aria-label="Movement">
- <div class="stickbox">
+ <div class="stickbox" id="movePad">
   <div id="stick" role="group" aria-label="Move forward, back or sideways. Drag the game view to look around.">
    <div class="marks"></div><div class="well"></div>
    <i class="north"></i><i class="east"></i><i class="south"></i><i class="west"></i>
@@ -119,17 +119,25 @@
   <button id="pipeTile" class="round gold ok" data-key="num5" title="Reveal or swap the selected tile (5)">Tile</button>
  </div>
  <div class="battlepad">
-  <button class="round" data-key="plasmid" title="Plasmid (1)"><svg><use href="#bolt"/></svg><span>Plasmid</span></button>
-  <button class="round" data-key="weapon" title="Weapon (3)"><svg><use href="#pistol"/></svg><span>Weapon</span></button>
-  <button class="round" data-key="ok" title="Crouch or stand (C)"><svg><use href="#crouch"/></svg><span>Crouch</span></button>
-  <button class="round use" data-key="use" title="Use or pick up (Space)"><svg><use href="#hand"/></svg><span>Use</span></button>
-  <button class="round gold fire" data-key="fire" title="Attack (J or mouse click)"><svg><use href="#target"/></svg><span>Attack</span></button>
+  <button class="round" id="hudPlasmid" data-key="plasmid" title="Plasmid (1)"><svg><use href="#bolt"/></svg><span>Plasmid</span></button>
+  <button class="round" id="hudWeapon" data-key="weapon" title="Weapon (3)"><svg><use href="#pistol"/></svg><span>Weapon</span></button>
+  <button class="round" id="hudCrouch" data-key="ok" title="Crouch or stand (C)"><svg><use href="#crouch"/></svg><span>Crouch</span></button>
+  <button class="round use" id="hudUse" data-key="use" title="Use or pick up (Space)"><svg><use href="#hand"/></svg><span>Use</span></button>
+  <button class="round gold fire" id="hudAttack" data-key="fire" title="Attack (J or mouse click)"><svg><use href="#target"/></svg><span>Attack</span></button>
  </div>
 </section>
 <div class="functionKeys">
  <button data-key="lsk" class="flat">LSK</button><button data-key="rsk" class="flat">RSK</button>
 </div>
 <button data-key="back" id="pause" class="flat" aria-label="Pause game" title="Pause / save (P)"><svg><use href="#pauseGlyph"/></svg><span>Pause</span></button>
+<section id="layoutBar" aria-label="Customize interface" hidden>
+ <div class="layoutInfo"><strong id="layoutMode"></strong><span id="layoutHint" role="status">Drag buttons and stick</span></div>
+ <div class="layoutActions">
+  <button id="layoutSwitch" aria-label="Preview borderless" title="Switch preview"><svg viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="2"/><path d="M10 12H5m3-3-3 3 3 3m6-3h5m-3-3 3 3-3 3"/></svg></button>
+  <button id="layoutDock" title="Move toolbar" aria-label="Move toolbar"><svg viewBox="0 0 24 24"><path d="M12 3v18m-5-5 5 5 5-5M7 8l5-5 5 5"/></svg></button>
+  <button id="layoutReset">Reset</button><button id="layoutCancel">Cancel</button><button id="layoutSave">Save</button>
+ </div>
+</section>
 </main>
 <dialog id="levelPicker" aria-labelledby="levelTitle">
  <form method="dialog"><button class="close" aria-label="Close Dev menu"><svg><use href="#close"/></svg></button></form>
@@ -311,6 +319,8 @@
 <dialog id="guide">
  <form method="dialog"><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
  <h1>Controls</h1>
+ <button id="customize" class="flat"><svg aria-hidden="true"><use href="#gamepad"/></svg>Customize Interface</button>
+ <small>Drag touch controls. Portrait, landscape and borderless layouts save separately on this device.</small>
  <div class="rescueOptions">
   <label for="autoLock">Auto lock-on<input id="autoLock" type="checkbox" role="switch" aria-describedby="autoLockHint"></label>
   <p id="autoLockHint">Automatically aim at nearby enemies when they enter your sights.</p>
@@ -342,5 +352,6 @@
 <script src="io.js"></script>
 <script src="cinema.js"></script>
 <script src="compass.js"></script>
+<script src="interface.js"></script>
 <script src="controls.js"></script>
 </body></html>
