@@ -303,7 +303,7 @@ function processor(mem,host,options={}) {
  function call(addr,...args){
    pc=addr;r[13]=mem.byteLength-1024;r[14]=EXIT;
    for(let i=0;i<4;i++)r[i]=args[i]||0;
-   let pendingDraw=null,savedDraw=null,pose=null;
+   let pendingDraw=null,savedDraw=null,pose=null,wideMesh=null;
    let left=jit?10000000:100000000;
    try{
      while(pc!==EXIT){
@@ -405,6 +405,14 @@ function processor(mem,host,options={}) {
        }
        // Temporarily blend only the inputs to the native vertex transform.
        // Restore before shading or any further game logic reads the model.
+       // Scale camera-space X before the applet clips and projects the
+       // mesh. Both the world and the first-person pass use this transform.
+       if(wideMesh&&pc===0x116408){W.set(wideMesh.matrix,wideMesh.m);wideMesh=null}
+       if(SCENE.squeeze!==1&&SCENE.squeeze&&pc===0x106a40&&r[14]===0x116408&&!wideMesh){
+         const m=W[(r[13]>>>2)+1]>>>2;
+         wideMesh={m,matrix:W.slice(m,m+16)};
+         for(let j=m;j<m+16;j+=4)W[j]=Math.round(W[j]*SCENE.squeeze);
+       }
        if(pose&&pc===0x116408){
          W.set(pose.to,pose.src);pose=null;
        }
@@ -434,6 +442,7 @@ function processor(mem,host,options={}) {
        pc=f(r,W,H,B,T,S,wide,shift);
      }
      // Standalone intermediate draws return directly to the host.
+     if(wideMesh)W.set(wideMesh.matrix,wideMesh.m);
      if(savedDraw){
        W.set(savedDraw.clip,savedDraw.cam+1);
        W.set(savedDraw.matrix,savedDraw.cam+27);

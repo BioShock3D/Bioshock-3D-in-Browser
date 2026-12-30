@@ -2,8 +2,8 @@
 const byId=id=>document.getElementById(id),body=document.body,screenView=byId('screen');
 const ctx=screenView.getContext('2d',{alpha:false}),rgb=new Uint32Array(65536);
 let img,rgba,frame,luma,renderWidth;
-function resizeFrame(scale){
- renderWidth=screenView.width=320*scale;
+function resizeFrame(scale,width=320*scale){
+ renderWidth=screenView.width=width;
  screenView.height=240*scale;
  img=ctx.createImageData(renderWidth,screenView.height);
  rgba=new Uint32Array(img.data.buffer);
@@ -153,7 +153,7 @@ function measureFPS(updated,now){
    fpsStart=now;fpsCount=0;
  }
 }
-function handle({data:{type,data,mask,mode:state,gearInfo,pauseMenu:inPause,arrow,viewUpdated}}){
+function handle({data:{type,data,mask,width,mode:state,gearInfo,pauseMenu:inPause,arrow,viewUpdated}}){
  if(type==='frame'){
    inventory=gearInfo;pauseMenu=!!inPause;
    if(state!==mode||!loaded){
@@ -163,7 +163,7 @@ function handle({data:{type,data,mask,mode:state,gearInfo,pauseMenu:inPause,arro
      body.classList.toggle('intro',mode==='film'||mode==='story'||mode==='loading');
      byId('loading').hidden=true;loaded=true;byId('dev').disabled=false;
    }
-   if(frame.length!==data.length)resizeFrame(Math.sqrt(data.length/76800));
+   if(frame.length!==data.length||width&&renderWidth!==width)resizeFrame(width?data.length/(width*240):Math.sqrt(data.length/76800),width);
    for(let i=0;i<data.length;i++)frame[i]=rgb[data[i]];
    scene=mask;present();
    showCompass(arrow);
@@ -214,4 +214,5 @@ async function init(){
  else{byId('tab2').disabled=true;byId('tab2').textContent='Part 2 unavailable'}
  readPlans(files);
  worker.postMessage({type:'init',files,save,autoLock:lockSwitch.checked,enhanced:enhancedSwitch.checked,preferences:{...controlPrefs}},transfer);
+ if(borderless)layoutBorderless();
 }

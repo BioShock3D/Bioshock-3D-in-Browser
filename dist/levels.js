@@ -612,7 +612,7 @@ function voltageFX(pixels,s,view){
  function project(u,v,h){
   const dot=i=>((u-x)*W[i]+(h-z-12)*W[i+1]+(y-v)*W[i+2])/65536;
   const d=dot(f);if(d<2)return null;
-  return [160+244*dot(f+6)/d,120-244*dot(f+3)/d]
+  return [160+244*(SCENE.squeeze||1)*dot(f+6)/d,120-244*dot(f+3)/d]
  }
  function line(a,b,color){
   if(!a||!b)return;

@@ -389,8 +389,8 @@ function aimGear(x,y){
 function gearPoint(e,relative=false){
  const r=gearDial.getBoundingClientRect(),x=e.clientX-r.x-r.width/2,y=e.clientY-r.y-r.height/2;
  if(relative&&Math.hypot(e.clientX-gear.startX,e.clientY-gear.startY)<12)return;
- if(relative&&Math.hypot(x,y)>r.width*.52)aimGear(e.clientX-gear.startX,e.clientY-gear.startY);
- else aimGear(x,y);
+ if(relative&&Math.hypot(x,y)>r.width*.52)aimGear(...viewAxes(e.clientX-gear.startX,e.clientY-gear.startY));
+ else aimGear(...viewAxes(x,y));
 }
 function finishGear(id,cancel=false){
  if(!gear||gear.id!==id)return;
@@ -445,6 +445,7 @@ function moveKnob(x,y){
 function joystick(e){
  const rect=stick.getBoundingClientRect(),rad=rect.width*.32;
  let x=(e.clientX-rect.x-rect.width/2)/rad,y=(e.clientY-rect.y-rect.height/2)/rad;
+ [x,y]=viewAxes(x,y);
  const length=Math.hypot(x,y);
  moveKnob(x,y);
  if(mode==='play'){
@@ -514,7 +515,8 @@ byId('cancelHack').onclick=()=>chooseHackButton(1);
 // of CSS scale, device pixel ratio and the decorative frame.
 function hackTarget(e){
  const rect=screenView.getBoundingClientRect();
- const x=(e.clientX-rect.x)*320/rect.width,y=(e.clientY-rect.y)*240/rect.height;
+ const u=(e.clientX-rect.x)/rect.width,v=(e.clientY-rect.y)/rect.height;
+ const x=(rotated?v:u)*320,y=(rotated?1-u:v)*240;
  if(mode==='offer'){
    if(y>=152&&y<207&&x>=43&&x<271)return (y>=181?2:0)+(x<158?0:1);
  }else if(mode==='pipes'){
@@ -531,7 +533,8 @@ function showTile(cell){
  marker.style.top=(19+27*cell[1])/2.4+'%';
 }
 function beginDrag(e){
- const width=Math.max(1,screenView.getBoundingClientRect().width);
+ const rect=screenView.getBoundingClientRect();
+ const width=Math.max(1,borderless?(rotated?rect.width:rect.height)*4/3:rect.width);
  return {id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,sensitivity:180/width};
 }
 function startView(e,onScreen){
@@ -562,7 +565,7 @@ function look(e){
 }
 function dragCamera(p,e){
  if(mode!=='play')return;
- const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ const [dx,dy]=viewAxes(e.clientX-p.x,e.clientY-p.y);
  if(!p.dragged&&Math.hypot(dx,dy)<4)return;
  if(!dx&&!dy)return;
  p.x=e.clientX;p.y=e.clientY;p.dragged=true;
@@ -736,6 +739,40 @@ byId('cancel').onclick=()=>promptBox.close();
 byId('reset').onclick=()=>{post('load','title');promptBox.close()};
 byId('retry').onclick=()=>location.reload();
 byId('sound').onclick=()=>{mute(!muted);unlock()};
+const borderButton=byId('borderless');
+let borderless=false,rotated=false,enteredFull=false;
+function viewAxes(x,y){return rotated?[y,-x]:[x,y]}
+function layoutBorderless(){
+ rotated=borderless&&window.innerHeight>window.innerWidth;
+ body.classList.toggle('rotated',rotated);
+ body.classList.toggle('borderless',borderless);
+ const aspect=window.innerWidth/window.innerHeight;
+ post('viewport',borderless?Math.round(240*(rotated?1/aspect:aspect)):320);
+}
+borderButton.onclick=async()=>{
+ resetInput(true);
+ borderless=!borderless;
+ borderButton.setAttribute('aria-pressed',String(borderless));
+ borderButton.title=borderless?'Exit Borderless':'Borderless';
+ layoutBorderless();
+ const orientation=window.screen?.orientation;
+ if(!borderless){
+   try{orientation?.unlock?.()}catch{}
+   if(enteredFull&&syncFullscreen())await fullButton.onclick();
+   enteredFull=false;
+   return;
+ }
+ // A webview may refuse either request. CSS and rotated input work independently.
+ const root=document.documentElement;
+ const request=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(!syncFullscreen()&&request)try{
+   await request.call(root);
+   enteredFull=true;
+   if(!borderless){if(syncFullscreen())await fullButton.onclick();enteredFull=false;return}
+ }catch{}
+ try{await orientation?.lock?.('landscape')}catch{}
+};
+window.addEventListener('resize',()=>{if(borderless)layoutBorderless()});
 const fullButton=byId('fullscreen');
 function syncFullscreen(){
  const active=window.GameWindow ? window.GameWindow.isFullscreen() :
@@ -746,7 +783,7 @@ function syncFullscreen(){
  return active;
 }
 function fullscreenUnavailable(){
- notify('This browser does not support fullscreen :-(');
+ if(!borderless)notify('This browser does not support fullscreen :-(');
 }
 fullButton.onclick=async()=>{
  const root=document.documentElement;

@@ -166,6 +166,17 @@ async function check(){
  vm.runInContext("post('load','arrival')",context);await phase('play');
  await waitFor(()=>get('screen').width===640,'2x gameplay canvas');
  assert.equal(get('screen').height,480);
+ context.innerWidth=375;context.innerHeight=800;
+ await get('borderless').onclick();
+ await waitFor(()=>get('screen').width===1024,'2x borderless canvas');
+ assert.equal(get('screen').height,480);
+ assert.equal(vm.runInContext('viewAxes(0,12).join()',context),'12,0');
+ context.innerWidth=800;context.innerHeight=375;
+ vm.runInContext('layoutBorderless()',context);
+ assert.equal(vm.runInContext('viewAxes(0,12).join()',context),'0,12');
+ await get('borderless').onclick();
+ await waitFor(()=>get('screen').width===640,'restored 4:3');
+ console.log('Borderless, portrait axes and exit passed.');
  context.events.keydown({code:'Comma',target:body,preventDefault(){}});
  assert(dialog.open);assert.deepEqual(outgoing.at(-1),['pause',true]);
  const countPaused=outgoing.length;
