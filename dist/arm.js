@@ -410,6 +410,8 @@ function processor(mem,host,options={}) {
        }
        if(savedDraw&&pc===0x106a40&&r[14]===0x116408&&!pose)
          pose=options.blendPose?.(r,W,savedDraw.blend);
+       if(savedDraw&&pc===0xc6f68)
+         options.blendTranslation?.(r,W,savedDraw.blend);
        if(SCENE.geometry){
          if(pc===0x760ac&&(r[14]===0x6a290||r[14]===0xc6f8c||r[14]===0xa53cc||r[14]===0xa55a0)&&preciseView(r,W)){pc=r[14];continue}
          if(pc===0x106a40)rememberMesh(r,W);

@@ -40,10 +40,14 @@ let deadline=null,poses=new Map(),previousPoses=new Map();
 // meshes visible in consecutive steps, with matching topology and no jumps.
 function blendPose(r,W,t){
  const src=r[1]>>>2,n=r[2]*3;
- if(n<12||n>3072||src+n>W.length||W[r[13]>>>2]!==4)return;
+ // Type 4 is a world actor. Type 7 includes the first-person weapon
+ // and the separate 1,680-vertex hand. Both use packed XYZ triples.
+ const type=W[r[13]>>>2];
+ if(n<12||n>6144||src+n>W.length||(type!==4&&type!==7))return;
  let pose=poses.get(src);
  if(!pose){
-   const old=previousPoses.get(src),to=old?.from?.length===n?old.from:new Int32Array(n);
+   const prior=previousPoses.get(src),old=prior?.type===type?prior:null;
+   const to=old?.from?.length===n?old.from:new Int32Array(n);
    to.set(W.subarray(src,src+n));
    const from=old?.to?.length===n?old.to:null;
    let moving=false;
@@ -52,14 +56,31 @@ function blendPose(r,W,t){
      if(delta>32*65536){moving=false;break}
      if(delta)moving=true;
    }
-   poses.set(src,pose={src,from,to,moving});
+   poses.set(src,pose={src,type,from,to,moving});
  }
- if(!pose.moving||pose.to.length!==n||t>=1)return;
+ if(pose.type!==type||!pose.moving||pose.to.length!==n||t>=1)return;
  const {from,to}=pose;
  // A shared buffer may have been repopulated by a different draw.
  for(let i=0;i<n;i++)if(W[src+i]!==to[i])return;
  for(let i=0;i<n;i++)W[src+i]=Math.round(from[i]+(to[i]-from[i])*t);
  return pose;
+}
+// The A3D object draw saves the node on its stack and passes world
+// translation in r6-r8 before composing the model matrix. Blend those
+// working registers only. The door bounds and lock state stay native.
+function blendTranslation(r,W,t){
+ const sp=r[13]>>>2,node=W[sp+1];
+ if(W[sp+5]!==0xa24e8||!node)return;
+ // Negative keys separate node transforms from vertex buffer addresses.
+ const key=-node;
+ let pose=poses.get(key);
+ if(!pose){
+   const to=r.slice(6,9),from=previousPoses.get(key)?.to;
+   poses.set(key,pose={to,from:from&&nearby(from,to,32)?from:null});
+ }
+ const {from,to}=pose;
+ if(!from||t>=1||r[6]!==to[0]||r[7]!==to[1]||r[8]!==to[2])return;
+ for(let i=0;i<3;i++)r[6+i]=Math.round(from[i]+(to[i]-from[i])*t);
 }
 function recordEye(cam){
  viewUpdated=true;
@@ -735,7 +756,7 @@ self.onmessage=({data:m})=>{
      Object.assign(m.files,hdActive?enhanced:standard);
      saved=m.save;files=m.files;baseFiles={...files};
      game=machine(files['bio3d.mod'],files,{
-       recordEye,renderView,blendPose,movement,floorProbe,partTwo:()=>!!journey,
+       recordEye,renderView,blendPose,blendTranslation,movement,floorProbe,partTwo:()=>!!journey,
        manualLook:player=>mode==='play'&&manualView!==0&&manualView===player,
        warn:(...args)=>console.debug('BREW',...args),
        save:(name,b)=>{if(!campaign&&name==='savedata.dat'){saved=b?.slice();send('save',saved)}},
