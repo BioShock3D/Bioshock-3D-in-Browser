@@ -15,6 +15,7 @@ const stickAxes=[0,0],lookDelta=[0,0],turnAxes=[0,0];
 const tileTaps=[],menuSteps=[];
 let manualView=0,walkRate=1,lookRate=1;
 let autoRescue=true,autoLock=false;
+let viewport=320;
 let renderScale=1,bilinear=false;
 function setPreferences(values){
  renderScale=[2,3].includes(values?.renderScale)?values.renderScale:1;
@@ -466,17 +467,29 @@ function equipStep(){
 }
 
 function draw(){
- const pixels=game.screen().slice(),mask=new Uint8Array(pixels.length);
+ const native=game.screen(),pixels=native.slice(),mask=new Uint8Array(pixels.length);
  if(journey?.sentries&&mode==="play")for(const s of journey.sentries)voltageFX(pixels,s,playerView());
  if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
  // Keep both native HUD and host effects out of the scaled 3D pass.
  for(let i=0;i<pixels.length;i++)mask[i]=SCENE.c[i]===pixels[i]+1;
+ // Peel native HUD pixels off the last rasterized scene before upscaling.
+ const width=mode==='play'&&viewport!==320&&SCENE.squeeze!==1?viewport:320;
+ let hud;
+ if(width!==320){
+   hud=new Uint32Array(pixels.length);
+   for(let i=0;i<pixels.length;i++)if(!mask[i]&&SCENE.c[i]&&native[i]===pixels[i]){
+     hud[i]=pixels[i]+1;
+     pixels[i]=SCENE.c[i]-1;mask[i]=1;
+   }
+ }
  let output={data:pixels,mask};
  if(mode==='play'&&SCENE.scale>1){
    output=composeScene(pixels,mask);
  }
+ const gearInfo=gearState();
+ if(hud)output=wideFrame(output,hud,width,gearInfo,native);
  SCENE.c.fill(0);
- postMessage({type:'frame',viewUpdated,...output,mode,gearInfo:gearState(),pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[output.data.buffer,output.mask.buffer]);
+ postMessage({type:'frame',viewUpdated,...output,mode,gearInfo,pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[output.data.buffer,output.mask.buffer]);
 }
 function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='play'&&journey?.arena&&!journey.released&&drainInput(action))return;
  if(!game||stopped||paused||entering)return;
@@ -532,6 +545,7 @@ function run(){
  try{
    const start=performance.now();
    viewUpdated=false;
+   SCENE.squeeze=mode==='play'?320/viewport:1;
    beginScene(mode==='play'?renderScale:1,mode==='play'&&bilinear);
    // Insert a draw between normal worker ticks. No extra timer polls,
    // AI steps, trigger processing or input repeats at 60 FPS.
@@ -781,6 +795,7 @@ self.onmessage=({data:m})=>{
      if(inPauseMenu()&&!paused&&menuSteps.length<4&&['up','down'].includes(m.data))menuSteps.push(m.data);
    }
    else if(m.type==='autoLock'){autoLock=m.data===true;applyAutoLock()}
+   else if(m.type==='viewport')viewport=Number.isFinite(m.data)?Math.max(240,Math.min(960,Math.round(m.data))):320;
    else if(m.type==='preferences')setPreferences(m.data);
    else if(journey?.boss?.take&&['move','recover','boost'].includes(m.type))return;else if(m.type==='key')input(...m.data);
    else if(m.type==='recover')recover(false);
@@ -807,3 +822,84 @@ self.onmessage=({data:m})=>{
    }
  }catch(e){fail(e)}
 };
+
+// Restore square pixels and anchor HUD groups without stretching text.
+// Keep the dialogue band together, including its radio portrait.
+function wideFrame(src,hud,width,gear,native){
+ const scale=src.data.length===76800?1:SCENE.scale;
+ const stride=width*scale,rows=240*scale;
+ const data=new Uint16Array(stride*rows),mask=new Uint8Array(data.length);
+ const columns=new Uint16Array(stride);
+ for(let x=0;x<stride;x++)columns[x]=Math.floor((x+.5)*320/width);
+ for(let y=0;y<rows;y++){
+   const row=y*320*scale;
+   for(let x=0,t=y*stride;x<stride;x++,t++){
+     const j=row+columns[x];
+     data[t]=src.data[j];mask[t]=src.mask[j];
+   }
+ }
+ const margin=Math.max(0,Math.min(15,(width-320)>>2));
+ // The radio has the same brass top rail and dark bottom edge for
+ // every speaker. Test the original pixels even on a black background.
+ const radio=native&&native[185*320+302]===0xb388&&native[227*320+302]===0x2902;
+ if(radio){
+   // The handset pre-blends the subtitle plate into the 3D scene.
+   // Recover white font pixels only. Shade the destination independently
+   // at render resolution so the old view cannot travel with the text.
+   // Size the name strip from its glyphs so longer names also fit.
+   let nameLeft=290;
+   for(let i=229*320;i<hud.length;i++)if(hud[i]===65536)nameLeft=Math.min(nameLeft,i%320);
+   const left=Math.max(0,width-320-margin);
+   const ratio=Math.min(1,width/320);
+   for(let dy=0;dy<70*scale;dy++){
+     const y=170+Math.floor(dy/scale);
+     for(let dx=0;dx<Math.min(320,width)*scale;dx++){
+       const x=Math.floor(dx/(scale*ratio)),i=y*320+x;
+       const dest=(29*scale+dy)*stride+left*scale+dx;
+       const plate=y>=192&&y<226&&x>=5&&x<285;
+       const name=y>=228&&x>=nameLeft-2;
+       if(plate||name){
+         if((plate?native[i]+1:hud[i])===65536){
+           data[dest]=0xffff;mask[dest]=0;
+         }else data[dest]=(data[dest]&0xe79c)>>>2;
+       }else if(x>=290&&x<=317&&y<=227){
+         if((y>=186&&y<=226)||hud[i]){
+           data[dest]=native[i];mask[dest]=0;
+         }
+       }
+     }
+   }
+   // Leave independent center prompts and top status bars in their lanes.
+   for(let y=170;y<240;y++)hud.fill(0,320*y+(y<192?290:0),320*(y+1));
+ }
+ // The native ammo selector replaces the lower-left subtitle strip.
+ // Look for its solid circular badge, not sparse text or the dark caption plate.
+ let badge=0;
+ for(let y=201;y<221;y++)for(let x=10;x<30;x++)if(hud[320*y+x]>0x7000)badge++;
+ // Plasmid plates start at (224,192). Move the complete badge with
+ // its name. A radio portrait can occupy the same corner during speech.
+ const ammo=badge>130;
+ let emblem=0;
+ if(gear?.hand===2)for(let y=198;y<214;y++)for(let x=228;x<244;x++)if(hud[y*320+x])emblem++;
+ const plasmid=emblem>160&&!hud.subarray(192*320,240*320).some((v,i)=>v&&i%320<215);
+ // Find a blank scanline above captions so a taller portrait or label
+ // never gets split by a fixed subtitle baseline.
+ let caption=240;
+ if(!ammo&&!plasmid&&hud.subarray(205*320).some(Boolean)){
+   caption=195;
+   while(caption>140&&hud.subarray((caption-1)*320,caption*320).some(Boolean))caption--;
+ }
+ for(let i=0;i<hud.length;i++)if(hud[i]){
+   const x=i%320,y=i/320|0;
+   const rounds=ammo&&y>=188&&x<165;
+   const power=plasmid&&y>=188&&x>=215;
+   const shift=rounds?width-165-margin:y<60&&x<90?margin:power||y<60&&x>=230?width-320-margin:(width-320)>>1;
+   const row=rounds||power?y-153:y>=caption?y-32:y;
+   if(x+shift<0||x+shift>=width)continue;
+   for(let j=0;j<scale;j++){
+     const p=(row*scale+j)*stride+(x+shift)*scale;
+     data.fill(hud[i]-1,p,p+scale);mask.fill(0,p,p+scale);
+   }
+ }
+ return {data,mask,width:stride};
+}

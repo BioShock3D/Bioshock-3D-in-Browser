@@ -620,3 +620,81 @@ body:not(.active) #fpsCounter{display:none}
 @media (max-height:550px),(orientation:portrait){
  #fpsCounter{font-size:14px;top:calc(100% + 2px)}
 }
+
+/* Borderless. In portrait the console's local X axis runs down the glass. */
+@media(max-width:450px){
+ header nav button,header nav button#controls{min-width:34px}
+ .brand svg{display:none}
+ .brand{font-size:18px}
+}
+@media(max-width:360px){header nav button,header nav button#controls{min-width:30px} .brand{font-size:16px}}
+body.borderless #console{
+ --pad:clamp(98px,min(21dvmax,40dvmin),225px);
+ --edge:max(2dvmax,env(safe-area-inset-left),env(safe-area-inset-right));
+ --panel:min(100dvmax,calc(100dvmin * 4 / 3));
+ --floor:46px;
+ width:100dvmax;height:100dvmin;inset:0 auto auto 0;
+}
+body.rotated #console{transform-origin:0 0;transform:translateX(100dvw) rotate(90deg);--edge:max(2dvmax,env(safe-area-inset-top),env(safe-area-inset-bottom))}
+.borderless #console :is(.trim,.corner,.filigree,.sideGuide,.fpsHint,.movement,.shortcuts,nav i,nav span,.brand>span,.brand>svg){display:none!important}
+.borderless #console header{inset:0 var(--edge) auto;height:42px;z-index:6;pointer-events:none}
+.borderless #console nav{display:flex;gap:1px;pointer-events:auto;align-self:center}
+.borderless #console nav button{min-width:40px;height:40px;margin:0}
+.borderless #console #borderless{position:relative;flex:none;width:40px;padding:0;color:var(--teal);background:#05171ac9;border:1px solid #e6c98d99;border-radius:50%}
+.borderless #console .monitor{padding:0;box-shadow:none;border-radius:0}
+.borderless #console .picture{box-shadow:none}
+.borderless #console .rack{top:50%;width:100%;transform:translate(-50%,-50%)}
+.borderless:not(.active) #console .monitor{width:var(--panel);margin:auto}
+.borderless:not(.active) #console .under{position:absolute;top:12%;left:var(--edge);width:var(--pad);height:auto}
+.borderless:not(.active) #console :is(.startrow,.movie,.offerActions){flex-direction:column;gap:6px}
+.borderless:not(.active) #console .startrow:before,.borderless:not(.active) #console .startrow:after{display:none}
+.borderless:not(.active) #console nav{display:grid;grid-template-columns:repeat(3,40px);align-self:start}
+.borderless:not(.active) #console #dev b{font-size:14px}
+.borderless:not(.active) #console #dev svg{display:none}
+.borderless:not(.active) #console #dev.testing{grid-column:span 2}
+.borderless:not(.active) #console :is(.hackHint,.pipeHint){text-shadow:0 1px 3px black}
+.borderless #console :is(.leftpad,.rightpad){bottom:4%;width:var(--pad)}
+.borderless #console .stickbox{width:93%}
+.borderless #console .under{min-height:46px;height:46px}
+.borderless #console .functionKeys{inset:34% var(--edge) auto auto;transform:none;width:var(--pad);gap:4px}
+.borderless #console .functionKeys button{height:37px;min-width:0;padding:0 8px}
+.borderless.active #console :is(.rack,.monitor,.picture){position:absolute;inset:0;width:100%;height:100%;transform:none;aspect-ratio:auto}
+.borderless.active #console nav button:not(#borderless){display:none}
+.borderless.active #console nav{margin-top:10px}
+.borderless.active #console #fpsCounter{top:18dvmin;left:50px}
+.borderless.active #console #objective{right:calc(var(--edge) + 49px);top:6px;max-width:32%;font-size:clamp(14px,3.5dvmin,20px)}
+.borderless.active #console #pause{inset:18% auto auto var(--edge);width:40px;height:40px;padding:0;border-radius:50%;background:#00141699}
+.borderless.active #pause span,.borderless.active .battlepad span{display:none}
+.borderless.active #console :is(.leftpad,.rightpad){opacity:.68;bottom:max(4%,env(safe-area-inset-bottom))}
+.borderless.active #console :is(.leftpad,.rightpad):active{opacity:.94}
+.borderless.active .battlepad button svg{width:49%;height:49%}
+.borderless.active #console .under{position:absolute;inset:auto 0 max(2%,env(safe-area-inset-bottom));pointer-events:none}
+.borderless.active #console .playing{width:auto;margin:0;justify-self:center;gap:10px;pointer-events:auto}
+.borderless.active #console .playing button{padding:0;min-width:0;width:clamp(40px,11dvmin,62px);height:auto;aspect-ratio:1;flex:none;border-radius:50%;font-size:0;background:#05171a99;opacity:.82}
+.borderless.active #console .playing svg{display:block;width:52%;height:52%}
+
+/* Center in button coordinates. Hidden labels and flex gaps must not
+   contribute to the icon's position, including in the rotated console. */
+.borderless #console #borderless svg,.borderless.active #console .playing svg{
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;
+}
+.borderless #console #borderless svg{width:24px;height:24px}
+.borderless.active #console .playing button{gap:0;letter-spacing:0}
+.borderless.active #console .playing svg{width:52%;height:52%;display:block}
+
+/* Modal dialogs are in the browser top layer, outside #console's transform. */
+body.rotated dialog:is(#guide,#preferences,#levelPicker,#prompt){
+ position:fixed;inset:50% auto auto 50%;margin:0;
+ transform:translate(-50%,-50%) rotate(90deg);
+ width:min(90dvh,660px);max-width:90dvh;max-height:92dvw;
+ overflow:auto;touch-action:auto;padding:14px 22px;
+}
+body.rotated #levelPicker #part2{max-height:max(140px,calc(92dvw - 164px));touch-action:auto}
+@media(min-height:620px){
+ body.rotated #preferences .prefBody{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ body.rotated #preferences .rescueOptions{margin:0;border-top:0;padding-top:0}
+ body.rotated #levelPicker .levelLayout{grid-template-columns:minmax(270px,1.6fr) 1fr;gap:14px}
+ body.rotated #levelPicker .plan{grid-template-columns:1fr;padding:0;gap:2px}
+ body.rotated #floorPlan{width:min(90%,40dvw)}
+ body.rotated #levelPicker .chapters button{height:36px}
+}
