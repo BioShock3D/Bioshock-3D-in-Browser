@@ -24,3 +24,5 @@ for(const level of ['0','7']){
  }
  console.log(level==='0'?'1A':'5A',before.changes,'->',after.changes,'changes in 59 intervals and 119 in 119 intervals at 60 Hz');
 }
+for(const mode of ['smooth','60'])replay('combat',mode);
+console.log('Combat poses, guest mesh restoration and delayed timer pacing passed.');

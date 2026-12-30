@@ -303,7 +303,7 @@ function processor(mem,host,options={}) {
  function call(addr,...args){
    pc=addr;r[13]=mem.byteLength-1024;r[14]=EXIT;
    for(let i=0;i<4;i++)r[i]=args[i]||0;
-   let pendingDraw=null,savedDraw=null;
+   let pendingDraw=null,savedDraw=null,pose=null;
    let left=jit?10000000:100000000;
    try{
      while(pc!==EXIT){
@@ -389,7 +389,7 @@ function processor(mem,host,options={}) {
          const view=options.renderView?.();
          if(view){
            const cam=view.cam>>>2;
-           savedDraw={regs:r.slice(),cam,clip:W.slice(cam+1,cam+17),matrix:W.slice(cam+27,cam+43)};
+           savedDraw={blend:view.blend,regs:r.slice(),cam,clip:W.slice(cam+1,cam+17),matrix:W.slice(cam+27,cam+43)};
            r[13]-=16;
            W.set(view.eye,r[13]>>>2);
            r[0]=view.cam;r[2]=r[13];r[3]=view.cam+196;
@@ -403,6 +403,13 @@ function processor(mem,host,options={}) {
          W.set(savedDraw.matrix,savedDraw.cam+27);
          savedDraw=null;
        }
+       // Temporarily blend only the inputs to the native vertex transform.
+       // Restore before shading or any further game logic reads the model.
+       if(pose&&pc===0x116408){
+         W.set(pose.to,pose.src);pose=null;
+       }
+       if(savedDraw&&pc===0x106a40&&r[14]===0x116408&&!pose)
+         pose=options.blendPose?.(r,W,savedDraw.blend);
        if(SCENE.geometry){
          if(pc===0x760ac&&(r[14]===0x6a290||r[14]===0xc6f8c||r[14]===0xa53cc||r[14]===0xa55a0)&&preciseView(r,W)){pc=r[14];continue}
          if(pc===0x106a40)rememberMesh(r,W);
@@ -431,7 +438,7 @@ function processor(mem,host,options={}) {
      }
    }catch(e){
      console.error('PC',hex(pc-BASE),'r',Array.from(r,hex).join(' '),'last',Array.from({length:36},(_,i)=>hex(trace[(bi-36+i)&127]-BASE)).join(' '));throw e;
-   }
+   }finally{if(pose)W.set(pose.to,pose.src)}
    return r[0];
  }
  return {r,call,decode,get count(){return count}};

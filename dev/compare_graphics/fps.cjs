@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),z=require('node:zlib');
 const [shot,quality]=process.argv.slice(2);
-if(!["0","7"].includes(shot)||!["original","smooth","60"].includes(quality))throw Error("Expected 0 or 7 and original, smooth or 60");
+if(!["0","7","combat"].includes(shot)||!["original","smooth","60"].includes(quality))throw Error("Expected 0, 7 or combat and original, smooth or 60");
 const hd=true,folder=path.resolve(__dirname,'../../dist'),assets={};
 for(const k of ['game','part2','sound']){
  const b=z.gunzipSync(fs.readFileSync(path.join(folder,k+'.bin')));
@@ -13,11 +13,11 @@ for(const k of ['game','part2','sound']){
  }
 }
 console.log=console.debug=()=>{};
-let t=0,callback,frame,seed=123;
+let t=0,delay,callback,frame,seed=123;
 Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 global.self=global;
 global.performance={now:()=>t};
-global.setTimeout=fn=>{callback=fn;return 1};
+global.setTimeout=(fn,ms)=>{delay=ms;callback=fn;return 1};
 global.clearTimeout=()=>{callback=null};
 global.postMessage=({type,data})=>{
  if(type==='frame')frame=data;
@@ -27,8 +27,45 @@ global.importScripts=(...files)=>files.forEach(f=>vm.runInThisContext(fs.readFil
 global.importScripts('runner.js');
 function msg(type,data){global.onmessage({data:{type,data}})}
 function tick(n,ms){for(let i=0;i<n;i++){t+=ms;callback()}}
+const combatTest=process.env.CHECK_FPS&&shot==='combat';
+if(combatTest){
+ global.samples=[];
+ vm.runInThisContext(`{
+   const original=blendPose;
+   blendPose=(r,W,t)=>{
+     const pose=original(r,W,t);
+     if(pose&&t>0&&pose.from[0]!==pose.to[0])
+       samples.push([pose.src,W[pose.src],pose.from[0],pose.to[0]]);
+     return pose;
+   };
+ }`);
+}
 global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences:{geometry:true,perspective:true,framerate:quality==="60"?60:quality==="smooth"?30:0}}});
 const env=vm.runInThisContext('()=>({game,view:playerView(),entering,journey})');
+if(combatTest){
+ const assert=require('node:assert/strict');
+ msg('combat',{index:0,hd});
+ for(let i=0;i<480&&env().entering;i++)tick(1,58);
+ tick(16,33);
+ for(let i=0;i<4;i++)tick(1,delay+1);
+ const {game:g}=env(),start=t,seen=new Map();
+ // Simulate a 1 ms late wakeup on every timer, including half ticks.
+ const rate=quality==='60'?60:30;
+ for(let i=0;i<rate;i++){
+   samples.length=0;
+   tick(1,delay+1);
+   for(const [src,x,a,b] of samples){
+     assert.equal(g.W[src],b,'Guest mesh was not restored');
+     if(x===a||x===b)continue;
+     if(!seen.has(src))seen.set(src,new Set());
+     seen.get(src).add(x);
+   }
+ }
+ assert(Math.abs(t-start-1000)<3,'Timer drift accumulated '+(t-start));
+ assert([...seen.values()].filter(set=>set.size>=rate/3).length>=2,'Expected intermediate Splicer poses');
+ process.stderr.write('{}');
+ return;
+}
 const level=Number(shot);
 if(level===0)msg('load','arrival');else msg('level',level);
 for(let i=0;i<480&&env().entering;i++)tick(1,58);

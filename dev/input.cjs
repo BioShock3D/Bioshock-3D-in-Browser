@@ -52,7 +52,7 @@ class Channel{
 }
 const body=mock(),dom=mock({body,createElement:()=>mock(),getElementById:get,querySelector:()=>null,
  querySelectorAll(q){if(q==='button[data-key]')return all.filter(x=>x.dataset.key);return all.filter(x=>x.dataset.key===q.match(/"(.+)"/)?.[1])}});
-const context=mock({console,URL,document:dom,Worker:Channel,Blob,TextDecoder,Response,DecompressionStream,
+const context=mock({console,performance,URL,document:dom,Worker:Channel,Blob,TextDecoder,Response,DecompressionStream,
  atob,btoa,fetch:async name=>new Response(file(name)),setTimeout,clearTimeout,localStorage:{
  getItem:n=>storage.get(n),setItem:(n,v)=>storage.set(n,v),removeItem:n=>storage.delete(n)},
  AudioContext:class{state='running';createGain(){return {gain:{},connect(){return this}}}
@@ -127,6 +127,10 @@ async function check(){
  fps.checked=true;fps.onchange();assert.equal(counter.hidden,false);
  vm.runInContext('for(let i=0;i<=60;i++)measureFPS(i%2===0,1000+i*1000/60)',context);
  assert.equal(counter.textContent,'30 FPS');
+ for(const rate of [30,60,59]){
+   vm.runInContext('resetFPS();for(let i=0;i<='+rate+';i++)measureFPS(true,i*1000/'+rate+')',context);
+   assert.equal(counter.textContent,rate+' FPS');
+ }
  const geometry=get('geometry');assert.equal(geometry.checked,false);
  geometry.checked=true;geometry.onchange();assert.equal(rates().geometry,true);
  assert.equal(rates().perspective,false);

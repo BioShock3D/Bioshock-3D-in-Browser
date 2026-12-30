@@ -22,7 +22,7 @@ function setPreferences(values){
  const selected=values?.framerate??(values?.smoothView===true?30:0);
  viewRate=selected===60||selected===30?selected:0;
  extraDraw=false;offsetMS=0;
- eyePose=null;
+ eyePose=null;deadline=null;poses.clear();previousPoses.clear();
  SCENE.geometry=values?.geometry===true;
  SCENE.surface=SCENE.projected=SCENE.mesh=null;
  SCENE.perspective=values?.perspective===true;
@@ -34,12 +34,42 @@ function setPreferences(values){
 // crouch and head bob) while the game builds its view on a simulation tick.
 const SIM_MS=1000/13,FRAME_MS=1000/30;
 let viewRate=0,eyePose=null,extraDraw=false,viewUpdated=false,offsetMS=0;
+let deadline=null,poses=new Map(),previousPoses=new Map();
+// A3D builds animated actors in world coordinates. Sample each vertex
+// buffer once per simulation step, keyed by its guest address. Only keep
+// meshes visible in consecutive steps, with matching topology and no jumps.
+function blendPose(r,W,t){
+ const src=r[1]>>>2,n=r[2]*3;
+ if(n<12||n>3072||src+n>W.length||W[r[13]>>>2]!==4)return;
+ let pose=poses.get(src);
+ if(!pose){
+   const old=previousPoses.get(src),to=old?.from?.length===n?old.from:new Int32Array(n);
+   to.set(W.subarray(src,src+n));
+   const from=old?.to?.length===n?old.to:null;
+   let moving=false;
+   if(from)for(let i=0;i<n;i++){
+     const delta=Math.abs(to[i]-from[i]);
+     if(delta>32*65536){moving=false;break}
+     if(delta)moving=true;
+   }
+   poses.set(src,pose={src,from,to,moving});
+ }
+ if(!pose.moving||pose.to.length!==n||t>=1)return;
+ const {from,to}=pose;
+ // A shared buffer may have been repopulated by a different draw.
+ for(let i=0;i<n;i++)if(W[src+i]!==to[i])return;
+ for(let i=0;i<n;i++)W[src+i]=Math.round(from[i]+(to[i]-from[i])*t);
+ return pose;
+}
 function recordEye(cam){
  viewUpdated=true;
  if(!viewRate||mode!=='play')return;
  const at=(cam+172)>>2,to=game.W.slice(at,at+3),time=game.now;
  const continuous=eyePose?.cam===cam&&time>eyePose.time&&
    time-eyePose.time<=2*SIM_MS&&nearby(to,eyePose.to,18);
+ const recycled=previousPoses;
+ previousPoses=poses;poses=recycled;poses.clear();
+ if(!continuous)previousPoses.clear();
  eyePose={cam,from:continuous?eyePose.to:to,to,time};
 }
 function renderView(){
@@ -52,11 +82,11 @@ function renderView(){
  // current look basis is used immediately, including between simulation ticks.
  viewUpdated=true;
  const t=Math.min(1,(age+FRAME_MS)/SIM_MS);
- return {cam:v.cam,eye:from.map((x,i)=>Math.round(x+(to[i]-x)*t))};
+ return {cam:v.cam,blend:Math.min(1,age/SIM_MS),eye:from.map((x,i)=>Math.round(x+(to[i]-x)*t))};
 }
 function resetAxes(){
  extraDraw=false;offsetMS=0;
- eyePose=null;
+ eyePose=null;deadline=null;poses.clear();previousPoses.clear();
  stickAxes.fill(0);lookDelta.fill(0);turnAxes.fill(0);
  tileTaps.length=0;menuSteps.length=0;
 }
@@ -484,7 +514,7 @@ function run(){
      const manager=game.W[0x225900>>2];
      game.cpu.call(0x9f9f4,game.W[(manager+216)>>2]);
      draw();
-     interval=setTimeout(run,Math.max(0,FRAME_MS-(performance.now()-last)));
+     interval=setTimeout(run,Math.max(0,deadline-performance.now()));
      return;
    }
    extraDraw=false;
@@ -553,8 +583,17 @@ function run(){
    }
    const cost=performance.now()-start;
    extraDraw=viewRate===60&&!fast&&eyePose!==null&&cost<FRAME_MS/2&&canWalk(playerView());
-   const period=extraDraw?FRAME_MS/2:mode==='play'?33:36;
-   interval=setTimeout(run,fast?1:Math.max(0,period-cost));
+   // Keep fractional deadlines across timer wakeups. Rebase after stalls
+   // so a slow device never runs a burst of catch-up simulation ticks.
+   if(!fast&&mode==='play'&&viewRate){
+     if(deadline===null||Math.abs(start-deadline)>FRAME_MS/3)deadline=start;
+     deadline+=FRAME_MS;
+     const next=extraDraw?deadline-FRAME_MS/2:deadline;
+     interval=setTimeout(run,Math.max(0,next-performance.now()));
+   }else{
+     deadline=null;
+     interval=setTimeout(run,fast?1:Math.max(0,(mode==='play'?33:36)-cost));
+   }
  }catch(err){fail(err)}
 }
 function clearSession(){
@@ -696,7 +735,7 @@ self.onmessage=({data:m})=>{
      Object.assign(m.files,hdActive?enhanced:standard);
      saved=m.save;files=m.files;baseFiles={...files};
      game=machine(files['bio3d.mod'],files,{
-       recordEye,renderView,movement,floorProbe,partTwo:()=>!!journey,
+       recordEye,renderView,blendPose,movement,floorProbe,partTwo:()=>!!journey,
        manualLook:player=>mode==='play'&&manualView!==0&&manualView===player,
        warn:(...args)=>console.debug('BREW',...args),
        save:(name,b)=>{if(!campaign&&name==='savedata.dat'){saved=b?.slice();send('save',saved)}},
