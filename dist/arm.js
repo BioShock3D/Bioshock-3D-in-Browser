@@ -385,7 +385,7 @@ function processor(mem,host,options={}) {
        // to the feet. On gameplay draws, call just the native view builder
        // with a temporary eye vector. Never invoke another simulation step.
        if(pc===0xde6a8&&r[14]===0xd5c6c)options.recordEye?.(r[0]);
-       if(pc===0x9f9f4&&r[14]===0x32f40&&!savedDraw){
+       if(pc===0x9f9f4&&(r[14]===0x32f40||r[14]===EXIT)&&!savedDraw){
          const view=options.renderView?.();
          if(view){
            const cam=view.cam>>>2;
@@ -423,6 +423,11 @@ function processor(mem,host,options={}) {
          blocks[pc>>>2]=f;count++;
        }
        pc=f(r,W,H,B,T,S,wide,shift);
+     }
+     // Standalone intermediate draws return directly to the host.
+     if(savedDraw){
+       W.set(savedDraw.clip,savedDraw.cam+1);
+       W.set(savedDraw.matrix,savedDraw.cam+27);
      }
    }catch(e){
      console.error('PC',hex(pc-BASE),'r',Array.from(r,hex).join(' '),'last',Array.from({length:36},(_,i)=>hex(trace[(bi-36+i)&127]-BASE)).join(' '));throw e;

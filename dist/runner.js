@@ -19,7 +19,9 @@ function setPreferences(values){
  const rate=(value,low,high)=>Number.isFinite(value)?Math.max(low,Math.min(high,value))/100:1;
  walkRate=rate(values?.walk,50,200);
  lookRate=rate(values?.look,25,250);
- smoothView=values?.smoothView===true;
+ const selected=values?.framerate??(values?.smoothView===true?30:0);
+ viewRate=selected===60||selected===30?selected:0;
+ extraDraw=false;offsetMS=0;
  eyePose=null;
  SCENE.geometry=values?.geometry===true;
  SCENE.surface=SCENE.projected=SCENE.mesh=null;
@@ -31,26 +33,29 @@ function setPreferences(values){
 // Both campaigns already draw every worker tick. Capture the eye (including
 // crouch and head bob) while the game builds its view on a simulation tick.
 const SIM_MS=1000/13,FRAME_MS=1000/30;
-let smoothView=false,eyePose=null;
+let viewRate=0,eyePose=null,extraDraw=false,viewUpdated=false,offsetMS=0;
 function recordEye(cam){
- if(!smoothView||mode!=='play')return;
+ viewUpdated=true;
+ if(!viewRate||mode!=='play')return;
  const at=(cam+172)>>2,to=game.W.slice(at,at+3),time=game.now;
  const continuous=eyePose?.cam===cam&&time>eyePose.time&&
    time-eyePose.time<=2*SIM_MS&&nearby(to,eyePose.to,18);
  eyePose={cam,from:continuous?eyePose.to:to,to,time};
 }
 function renderView(){
- if(!smoothView||!eyePose||mode!=='play')return;
+ if(!viewRate||!eyePose||mode!=='play')return;
  const v=playerView();
  if(v?.cam!==eyePose.cam||!canWalk(v)||classify()!=='play')return;
- const {time,from,to}=eyePose,age=game.now-time;
+ const {time,from,to}=eyePose,age=game.now-time+offsetMS;
  if(age<0||age>2*SIM_MS)return;
  // Blend translation only, never extrapolating past a collision. The
  // current look basis is used immediately, including between simulation ticks.
+ viewUpdated=true;
  const t=Math.min(1,(age+FRAME_MS)/SIM_MS);
  return {cam:v.cam,eye:from.map((x,i)=>Math.round(x+(to[i]-x)*t))};
 }
 function resetAxes(){
+ extraDraw=false;offsetMS=0;
  eyePose=null;
  stickAxes.fill(0);lookDelta.fill(0);turnAxes.fill(0);
  tileTaps.length=0;menuSteps.length=0;
@@ -413,7 +418,7 @@ function draw(){
  SCENE.c.fill(0);
  if(journey?.sentries&&mode==="play")for(const s of journey.sentries)voltageFX(pixels,s,playerView());
  if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
- postMessage({type:'frame',data:pixels,mask,mode,gearInfo:gearState(),pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
+ postMessage({type:'frame',viewUpdated,data:pixels,mask,mode,gearInfo:gearState(),pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
 }
 function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='play'&&journey?.arena&&!journey.released&&drainInput(action))return;
  if(!game||stopped||paused||entering)return;
@@ -468,6 +473,21 @@ function run(){
  if(stopped||paused||mode==='title')return;
  try{
    const start=performance.now();
+   viewUpdated=false;
+   // Insert a draw between normal worker ticks. No extra timer polls,
+   // AI steps, trigger processing or input repeats at 60 FPS.
+   const elapsed=start-last;
+   if(extraDraw&&viewRate===60&&elapsed<FRAME_MS-2&&eyePose&&canWalk(playerView())&&classify()==='play'){
+     extraDraw=false;
+     offsetMS=Math.max(0,elapsed);
+     applyLook(offsetMS);
+     const manager=game.W[0x225900>>2];
+     game.cpu.call(0x9f9f4,game.W[(manager+216)>>2]);
+     draw();
+     interval=setTimeout(run,Math.max(0,FRAME_MS-(performance.now()-last)));
+     return;
+   }
+   extraDraw=false;
    let dt=Math.max(18,Math.min(95,Math.round(start-last)));last=start;
    const fast=mode==='loading'||boost||!!entering;
    if(fast)dt=boost?105:58;
@@ -480,7 +500,7 @@ function run(){
      input('wheel',step,true);input('wheel',step,false);
    }
    if(mode==='play')applyAutoLock();
-   equipStep();applyLook(dt);
+   equipStep();applyLook(Math.max(0,dt-offsetMS));offsetMS=0;
    // The puzzle consumes direction edges, unlike walking. Leave time
    // for a one-cell nudge before repeating a held stick or arrow.
    if(mode==='pipes'&&keys.size===1){
@@ -532,7 +552,9 @@ function run(){
      draw();
    }
    const cost=performance.now()-start;
-   interval=setTimeout(run,fast?1:Math.max(0,(mode==='play'?33:36)-cost));
+   extraDraw=viewRate===60&&!fast&&eyePose!==null&&cost<FRAME_MS/2&&canWalk(playerView());
+   const period=extraDraw?FRAME_MS/2:mode==='play'?33:36;
+   interval=setTimeout(run,fast?1:Math.max(0,period-cost));
  }catch(err){fail(err)}
 }
 function clearSession(){

@@ -115,8 +115,18 @@ async function check(){
  assert.equal(rescue.checked,true);assert.equal(walking.value,'95');assert.equal(camera.value,'105');
  openSettings();assert(dialog.open);assert.deepEqual(outgoing.at(-1),['pause',true]);
  const correction=get("perspective");assert.equal(correction.checked,false);
- const smoothView=get('smoothView');assert.equal(smoothView.checked,false);
- smoothView.checked=true;smoothView.onchange();assert.equal(rates().smoothView,true);
+ const fps=get('showFPS'),counter=get('fpsCounter');
+ assert.equal(counter.hidden,true);
+ assert.equal(get('rate0')['aria-pressed'],'true');
+ vm.runInContext('showPreferences({smoothView:true})',context);
+ assert.equal(get('rate30')['aria-pressed'],'true');
+ for(const n of [0,30,60]){
+   get('rate'+n).click();assert.equal(rates().framerate,n);
+   assert.equal(get('rate'+n)['aria-pressed'],'true');
+ }
+ fps.checked=true;fps.onchange();assert.equal(counter.hidden,false);
+ vm.runInContext('for(let i=0;i<=60;i++)measureFPS(i%2===0,1000+i*1000/60)',context);
+ assert.equal(counter.textContent,'30 FPS');
  const geometry=get('geometry');assert.equal(geometry.checked,false);
  geometry.checked=true;geometry.onchange();assert.equal(rates().geometry,true);
  assert.equal(rates().perspective,false);
@@ -124,12 +134,12 @@ async function check(){
  rescue.checked=false;rescue.onchange();
  set(walking,70);set(camera,175);
  assert.equal(get('walkValue').textContent,'70%');assert.equal(get('lookValue').textContent,'175%');
- assert.deepEqual(config(),{walk:70,look:175,autoRescue:false,perspective:true,geometry:true,smoothView:true});assert.equal(rates().autoRescue,false);
+ assert.deepEqual(config(),{walk:70,look:175,autoRescue:false,perspective:true,geometry:true,framerate:60,showFPS:true});assert.equal(rates().autoRescue,false);
  assert.equal(rates().walk,70);assert.equal(rates().look,175);
  get('settingsDone').click();assert(!dialog.open);assert.deepEqual(outgoing.at(-1),['pause',false]);
  // Restore the saved values using the same startup code as a fresh page.
  vm.runInContext('showPreferences(null);readPreferences()',context);
- assert.equal(smoothView.checked,true);assert.equal(correction.checked,true);assert.equal(geometry.checked,true);
+ assert.equal(get('rate60')['aria-pressed'],'true');assert.equal(fps.checked,true);assert.equal(correction.checked,true);assert.equal(geometry.checked,true);
  assert.equal(walking.value,'70');assert.equal(camera.value,'175');assert.equal(rescue.checked,false);
  assert(!html.includes('id="quick"'));
  vm.runInContext("post('load','arrival')",context);await phase('play');
@@ -139,8 +149,8 @@ async function check(){
  context.events.keydown({code:'ArrowUp',target:walking,preventDefault(){throw Error('slider key intercepted')}});
  assert.equal(outgoing.length,countPaused,'slider adjustment reached keypad');
  get('defaults').click();assert.equal(rates().walk,100);assert.equal(rates().look,100);
- assert.equal(smoothView.checked,false);assert.equal(geometry.checked,false);assert.equal(correction.checked,false);assert.equal(rates().perspective,false);
- assert.deepEqual(config(),{walk:100,look:100,autoRescue:true,perspective:false,geometry:false,smoothView:false});assert.equal(rates().autoRescue,true);
+ assert.equal(get('rate0')['aria-pressed'],'true');assert.equal(counter.hidden,true);assert.equal(geometry.checked,false);assert.equal(correction.checked,false);assert.equal(rates().perspective,false);
+ assert.deepEqual(config(),{walk:100,look:100,autoRescue:true,perspective:false,geometry:false,framerate:0,showFPS:false});assert.equal(rates().autoRescue,true);
  assert.equal(rescue.checked,true);assert.equal(walking.value,'100');assert.equal(camera.value,'100');
  get('settingsDone').click();assert(!dialog.open);assert.deepEqual(outgoing.at(-1),['pause',false]);
  console.log('Settings pause, independent sliders, persistence, keyboard handling, defaults and resume passed.');

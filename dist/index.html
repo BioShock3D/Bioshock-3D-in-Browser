@@ -47,7 +47,7 @@
 <div class="ocean"></div>
 <main id="console">
 <header>
- <div class="brand"><svg><use href="#city"/></svg><span>BioShock <b>3D</b></span></div>
+ <div class="brand"><svg><use href="#city"/></svg><span>BioShock <b>3D</b></span><small id="fpsCounter" hidden>— FPS</small></div>
  <nav aria-label="Player settings">
   <button id="dev" title="Dev menu (L)" aria-label="Dev menu" aria-haspopup="dialog" aria-controls="levelPicker" disabled><svg><use href="#plans"/></svg><b id="devLabel">Dev</b></button>
   <button id="fxaa" title="FXAA" aria-label="FXAA">FXAA</button>
@@ -257,12 +257,20 @@
   <input type="range" id="lookSpeed" min="25" max="250" step="5" value="100">
   <div class="ends" aria-hidden="true"><span>25%</span><span>250%</span></div>
  </div>
+ <div class="setting">
+  <div class="settingLabel"><label id="rateTitle">Framerate</label></div>
+  <div class="rateButtons" role="group" aria-labelledby="rateTitle" aria-describedby="rateHint">
+   <button type="button" id="rate0" aria-pressed="true">Original</button>
+   <button type="button" id="rate30" aria-pressed="false">30</button>
+   <button type="button" id="rate60" aria-pressed="false">60</button>
+  </div>
+  <p id="rateHint">Camera FPS in both parts. Original targets 13. Higher rates depend on device speed.</p>
+ </div>
  </div>
  <div class="rescueOptions">
+  <label for="showFPS">Show FPS<input id="showFPS" type="checkbox" role="switch"></label>
   <label for="enhanced">Enhanced graphics<input id="enhanced" type="checkbox" role="switch" aria-describedby="enhancedHint" checked></label>
   <p id="enhancedHint">Sharper characters, weapons and props. Changes apply after reloading the game.</p>
-  <label for="smoothView">Smooth view (30 FPS)<input id="smoothView" type="checkbox" role="switch" aria-describedby="smoothViewHint"></label>
-  <p id="smoothViewHint">Smoother looking and walking in both parts. Combat and animations keep their original timing.</p>
   <label for="perspective">Perspective correction<input id="perspective" type="checkbox" role="switch" aria-describedby="perspectiveHint"></label>
   <p id="perspectiveHint">Experimental. Reduces texture warping on angled surfaces. May slow rendering.</p>
   <label for="geometry">Geometry stabilization<input id="geometry" type="checkbox" role="switch" aria-describedby="geometryHint"></label>

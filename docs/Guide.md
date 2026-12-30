@@ -101,10 +101,11 @@ Tap the gear in the top-right corner or press the comma key. The player pauses g
 
 - Walking speed ranges from 50% to 200% for the joystick and keyboard, including strafing and diagonal movement. Game time, enemy speed and cutscenes stay unchanged.
 - Camera sensitivity ranges from 25% to 250% for horizontal and vertical swipes and mouse drags. The original keypad turns still use their fixed steps.
-- **Smooth view (30 FPS)** starts off. In both parts it targets 30 camera updates per second during player-controlled movement. Turning uses the latest look direction. Walking blends the last two eye positions, which adds a small visual delay. The original 13 Hz gameplay clock still drives AI, weapon timing and character animation. Menus and cutscenes keep their existing timing. Slower devices can miss the target.
+- **Framerate** defaults to Original (approximately 13 camera updates per second). Choose 30 or 60 for smoother movement in either part. At 60, the worker inserts an extra camera draw when time permits without ticking gameplay again. Turning uses the latest look direction. Walking blends the last two eye positions, which adds a small visual delay. The original 13 Hz gameplay clock still drives AI, weapon timing and character animation. Menus and cutscenes keep their existing timing. Slower devices can miss the target.
+- **Show FPS** displays the measured camera refresh rate under the BioShock 3D logo during play. It excludes repeated frames and HUD-only changes.
 - **Auto rescue** starts on. It returns you to the last confirmed ground after about two seconds of failed floor checks, even if you hover at the same height. It waits during scripts, pauses and loading.
 
-Changes apply when you resume and save automatically in this browser when storage is available. **Reset to defaults** restores both sliders to 100%, switches Smooth view off and turns Auto rescue on without affecting game saves. Choose **Done** to return.
+Changes apply when you resume and save automatically in this browser when storage is available. **Reset to defaults** restores both sliders to 100%, selects Original and hides the FPS counter and turns Auto rescue on without affecting game saves. Choose **Done** to return.
 
 ### Getting unstuck
 
@@ -235,6 +236,6 @@ The two launch states and the fast paths are specific to version 1.5.2.1. Replac
 
 ### Comparing camera frame rates
 
-Run `node dev/fps.cjs` for matched 1A and 5A pans with the view switch off and on. The test compares the gameplay camera position and orientation on every sample and counts changes in a band of the guest framebuffer before browser overlays. It uses a deterministic 30 Hz worker clock, so it measures view cadence rather than device performance.
+Run `node dev/fps.cjs` for matched 1A and 5A pans at Original, 30 and 60. The test compares the gameplay camera position and orientation on every sample and counts changes in a band of the guest framebuffer before browser overlays. It uses deterministic worker clocks, so it measures view cadence rather than device performance.
 
-Run `bash dev/compare_graphics/fps.sh` with Node and FFmpeg (including drawtext) for the longer comparisons. It writes `FPS-Part1.mp4`, `FPS-Part2.mp4` and `FPS-Grid.mp4` under `outputs/`. Both sides use enhanced assets, perspective correction and geometry stabilization. Each clip plays once at normal speed and once at half speed.
+Run `bash dev/compare_graphics/fps.sh` with Node and FFmpeg (including drawtext) for the longer Original versus 30 comparisons. It writes `FPS-Part1.mp4`, `FPS-Part2.mp4` and `FPS-Grid.mp4` under `outputs/`. Both sides use enhanced assets, perspective correction and geometry stabilization. Each clip plays once at normal speed and once at half speed.
