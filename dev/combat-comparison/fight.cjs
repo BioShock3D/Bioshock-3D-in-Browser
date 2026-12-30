@@ -28,7 +28,7 @@ global.importScripts=(...files)=>files.forEach(f=>vm.runInThisContext(fs.readFil
 global.importScripts('runner.js');
 function msg(type,data){global.onmessage({data:{type,data}})}
 function tick(n,ms){for(let i=0;i<n;i++){t+=ms;callback()}}
-global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences:{geometry:tag!=="old",perspective:tag!=="old",framerate:tag==="new"?60:0}}});
+global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences:{renderScale:Number(process.env.RENDER_SCALE||1),bilinear:process.env.BILINEAR==="1",geometry:tag!=="old",perspective:tag!=="old",framerate:tag==="new"?60:0}}});
 const env=vm.runInThisContext('()=>({game,view:playerView(),entering,journey})');
 msg('combat',{index:2,hd});
 for(let j=0;j<480&&env().entering;j++)tick(1,58);
@@ -71,7 +71,8 @@ const moves=new Map([
  // Rush the Bouncer for the finishing shots, then retreat.
  [545,[0,-.85]],[565,[0,0]],[578,[0,.85]],[600,[0,0]]
 ]);
-for(let i=0;i<648;i++){
+const preview=process.env.DETAIL_SHOT==="1";
+for(let i=0;i<(preview?138:648);i++){
  if(attacks.includes(i))msg('key',['demo','fire',true]);
  if(attacks.includes(i-3))msg('key',['demo','fire',false]);
  if(moves.has(i))msg('move',moves.get(i));

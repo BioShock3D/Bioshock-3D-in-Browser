@@ -21,6 +21,7 @@ check:
 test: check build
 	$(NODE) dev/fps.cjs
 	$(NODE) dev/perspective.cjs
+	$(NODE) dev/render-scale.cjs
 	COMPASS=1 MOTION=1 $(NODE) dev/smoke.cjs "$(HTML)"
 	$(NODE) dev/input.cjs "$(HTML)"
 

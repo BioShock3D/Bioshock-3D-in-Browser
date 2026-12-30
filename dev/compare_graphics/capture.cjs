@@ -33,7 +33,9 @@ function tick(n,ms){for(let i=0;i<n;i++){t+=ms;callback()}}
 function key(k,on){msg('key',[k,k,on])}
 const preferences=reel?{geometry:reel==='new',perspective:reel==='new',framerate:reel==='new'?60:0}:
  {geometry:process.env.GEOMETRY==='1',perspective:process.env.PERSPECTIVE==='1'};
-global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences}});;
+preferences.renderScale=Number(process.env.RENDER_SCALE||1);
+preferences.bilinear=process.env.BILINEAR==='1';
+global.onmessage({data:{type:'init',files:assets,enhanced:hd,preferences}});
 const env=vm.runInThisContext('()=>({game,view:playerView(),entering,journey})');
 if(shot==='Landing'||shot==='Hall')msg('load','arrival');
 else if(shot==='Teddy-Bear')msg('level',1);

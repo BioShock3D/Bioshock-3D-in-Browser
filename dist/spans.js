@@ -144,6 +144,111 @@ function texturePlane(W,parent,native=false){
  return {x,y,q:gradient(1,1,1),u:gradient(W[a+5],W[b+5],W[c+5]),
          v:gradient(W[a+6],W[b+6],W[c+6])};
 }
+// Palette entries are RGB565. Filter colors, never the palette indices.
+// Keep the original color-key coverage and renormalize around masked taps.
+function filtered565(H,B,tex,pal,alpha,mx,my,x,y){
+ const row=mx+1;
+ x-=.5;y-=.5;
+ const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+ const left=ix&mx,right=(ix+1)&mx,top=tex+((iy*row)&my),bottom=tex+(((iy+1)*row)&my);
+ const a=H[pal+B[top+left]],b=H[pal+B[top+right]],c=H[pal+B[bottom+left]],d=H[pal+B[bottom+right]];
+ if(a===b&&a===c&&a===d)return a;
+ if((fy<.5?(fx<.5?a:b):(fx<.5?c:d))===alpha)return alpha;
+ const wa=a===alpha?0:(1-fx)*(1-fy),wb=b===alpha?0:fx*(1-fy);
+ const wc=c===alpha?0:(1-fx)*fy,wd=d===alpha?0:fx*fy;
+ const inv=1/(wa+wb+wc+wd);
+ // The channels are nonnegative. Shift after adding half a unit to round.
+ return ((((a>>11)*wa+(b>>11)*wb+(c>>11)*wc+(d>>11)*wd)*inv+.5)<<11)|
+   ((((a>>5&63)*wa+(b>>5&63)*wb+(c>>5&63)*wc+(d>>5&63)*wd)*inv+.5)<<5)|
+   (((a&31)*wa+(b&31)*wb+(c&31)*wc+(d&31)*wd)*inv+.5|0);
+}
+
+function beginScene(scale,filter){
+ SCENE.filter=filter;
+ SCENE.scale=scale;
+ SCENE.lastTriangle=null;
+ if(scale===1)return;
+ const size=76800*scale*scale;
+ if(SCENE.depth?.length!==size){
+   SCENE.depth=new Float32Array(size);
+   SCENE.color=new Uint16Array(size);
+ }
+ SCENE.depth.fill(0);
+}
+
+// Rasterize the clipped triangle once, even when the handset emits two
+// trapezoids. Only the host buffer grows. Native spans still supply the
+// coverage mask and fallback colors for unsupported effects.
+function scaledTriangle(W,H,B,p,plane,native,blend,tex,pal,alpha,mx,my,sx,sy,target){
+ const ret=W[p-1],a=p+143,b=a+12,c=b+12;
+ if(target!==SCENE.base||W[p+133]!==4*a||(ret!==0x306a4&&ret!==0x30738))return;
+ // The two halves can use the same stack address as the next triangle.
+ // Match the vertices as well as the texture before skipping a second half.
+ const last=SCENE.lastTriangle;
+ SCENE.lastTriangle=null;
+ if(ret===0x30738&&last&&last.tex===tex&&last.xyz.every((v,i)=>v===W[a+(i/3|0)*12+i%3]))return;
+ if(ret===0x306a4)SCENE.lastTriangle={tex,xyz:[W[a],W[a+1],W[a+2],W[b],W[b+1],W[b+2],W[c],W[c+1],W[c+2]]};
+ const {scale:S,color,depth,filter}=SCENE,stride=320*S;
+ const ax=W[a],ay=W[a+1],bx=W[b],by=W[b+1],cx=W[c],cy=W[c+1];
+ const det=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);
+ if(!det)return;
+ const x0=Math.max(0,Math.min(ax,bx,cx)*S),x1=Math.min(stride,Math.max(ax,bx,cx)*S);
+ const y0=Math.max(0,Math.min(ay,by,cy)*S),y1=Math.min(240*S,Math.max(ay,by,cy)*S);
+ const db=(cy-ay)/(det*S),dc=(ay-by)/(det*S);
+ const za=W[a+2],zb=W[b+2],zc=W[c+2],correct=native||SCENE.perspective;
+ const qa=correct?za:1,qb=correct?zb:1,qc=correct?zc:1;
+ const ua=W[a+5]*qa,ub=W[b+5]*qb,uc=W[c+5]*qc;
+ const va=W[a+6]*qa,vb=W[b+6]*qb,vc=W[c+6]*qc;
+ const us=1/(2**sx),vs=65536/(2**sy*(mx+1));
+ for(let y=y0;y<y1;y++){
+   const py=(y+.5)/S,px=(x0+.5)/S;
+   let j=y*stride+x0;
+   let wb=((px-ax)*(cy-ay)-(py-ay)*(cx-ax))/det;
+   let wc=((py-ay)*(bx-ax)-(px-ax)*(by-ay))/det;
+   for(let x=x0;x<x1;x++,j++,wb+=db,wc+=dc){
+     const wa=1-wb-wc;
+     if(wa< -1e-8||wb< -1e-8||wc< -1e-8)continue;
+     const z=za*wa+zb*wb+zc*wc;
+     if(z<=depth[j])continue;
+     let u,v,q;
+     if(plane){
+       const dx=(x+.5)/S-plane.x,dy=py-plane.y;
+       q=plane.q[0]+dx*plane.q[1]+dy*plane.q[2];
+       u=plane.u[0]+dx*plane.u[1]+dy*plane.u[2];
+       v=plane.v[0]+dx*plane.v[1]+dy*plane.v[2];
+     }
+     if(!plane||!(q>0)){
+       q=correct?z:1;
+       u=ua*wa+ub*wb+uc*wc;
+       v=va*wa+vb*wb+vc*wc;
+     }
+     const tx=u*us/q,ty=v*vs/q;
+     let col=filter?filtered565(H,B,tex,pal,alpha,mx,my,tx,ty):
+       H[pal+B[tex+((Math.floor(ty)*(mx+1))&my)+(Math.floor(tx)&mx)]];
+     if(col===alpha)continue;
+     if(blend&&depth[j])col=(color[j]&col)+(((color[j]^col)&0xf7de)>>>1);
+     color[j]=col;depth[j]=z;
+   }
+ }
+}
+
+// Expand native HUD pixels exactly, without filtering. A zero depth means
+// this sample came from a draw path we don't accelerate.
+function composeScene(pixels,mask){
+ const {scale:S,depth,color}=SCENE;
+ const data=new Uint16Array(depth.length),coverage=new Uint8Array(depth.length);
+ for(let y=0,j=0;y<240;y++)for(let dy=0;dy<S;dy++){
+   for(let i=y*320,end=i+320;i<end;i++){
+     const visible=mask[i],fallback=pixels[i];
+     for(let dx=0;dx<S;dx++,j++){
+       coverage[j]=visible;
+       data[j]=visible&&depth[j]?color[j]:fallback;
+     }
+   }
+ }
+ return {data,mask:coverage};
+}
+
 function installSpans(blocks,base){
  function done(r,W,s,bytes){
    let i=s+(bytes>>2);
@@ -162,6 +267,9 @@ function installSpans(blocks,base){
    let width=W[s+(blend?17:15)],idx=W[s+(blend?18:16)],x=r[blend?7:5],
     u=blend?W[s+9]:r[9],v=blend?W[s+8]:r[10],z=r[11],rows=W[s+(blend?21:19)];
    const plane=(SCENE.geometry||SCENE.perspective)&&texturePlane(W,s+(blend?31:29));
+   const filtering=SCENE.filter&&SCENE.scale===1;
+   const uScale=filtering?1/(65536*2**sx):0,vScale=filtering?1/((mx+1)*2**sy):0;
+   if(SCENE.scale>1)scaledTriangle(W,H,B,s+(blend?31:29),plane,false,blend,tex,pal,alpha,mx,my,sx,sy,target);
    for(;rows>=0;rows--){
      let n=(width+65535)>>16,j=idx+(x>>16),a=u,b=v,c=z;
      let uq,vq,q;
@@ -183,7 +291,9 @@ function installSpans(blocks,base){
            ty=Math.floor((vq+i*plane.v[1])*scale);
          }
        }
-       const color=H[pal+B[tex+((ty>>sy)&my)+(((tx>>16)>>sx)&mx)]];
+       const color=filtering?
+         filtered565(H,B,tex,pal,alpha,mx,my,tx*uScale,ty*vScale):
+         H[pal+B[tex+((ty>>sy)&my)+(((tx>>16)>>sx)&mx)]];
        if(color===alpha)continue;
        if(blend){
          const prev=H[target+j];
@@ -205,6 +315,9 @@ function installSpans(blocks,base){
     dw=W[s+15],dx=W[s+18],stride=W[s+19],zb=W[s+31]>>>1,
     recip=W[W[(base+0x977b0)>>2]>>>2]>>>2;
    const plane=SCENE.geometry&&texturePlane(W,s+29,true);
+   const filtering=SCENE.filter&&SCENE.scale===1;
+   const uScale=filtering?1/(2**sx):0,vScale=filtering?1/((mx+1)*2**sy):0;
+   if(SCENE.scale>1)scaledTriangle(W,H,B,s+29,plane,true,false,tex,pal,alpha,mx,my,sx,sy,target);
    let idx=r[7],u=r[8],v=r[9],z=r[10],x=W[s+17],width=W[s+16];
    for(let rows=W[s];rows>=0;rows--){
      x=x+dx|0;idx+=stride;u=u+du|0;v=v+dv|0;z=z+dz|0;
@@ -213,16 +326,19 @@ function installSpans(blocks,base){
        const depth=c>>>16;
        if(H[zb+j]>=depth)continue;
        const f=W[recip+depth]>>8;
-       let ty=Math.imul(f,b)>>7,tx=Math.imul(f,a)>>23;
+       let ty=Math.imul(f,b)>>7,tx=filtering?Math.imul(f,a)/8388608:Math.imul(f,a)>>23;
        if(plane){
          const px=(x>>16)+i-plane.x,py=idx/stride-plane.y;
          const q=plane.q[0]+px*plane.q[1]+py*plane.q[2];
          if(q>0){
-           tx=Math.floor((plane.u[0]+px*plane.u[1]+py*plane.u[2])/q);
+           tx=(plane.u[0]+px*plane.u[1]+py*plane.u[2])/q;
+           if(!filtering)tx=Math.floor(tx);
            ty=Math.floor(65536*(plane.v[0]+px*plane.v[1]+py*plane.v[2])/q);
          }
        }
-       const color=H[pal+B[tex+((ty>>sy)&my)+((tx>>sx)&mx)]];
+       const color=filtering?
+         filtered565(H,B,tex,pal,alpha,mx,my,tx*uScale,ty*vScale):
+         H[pal+B[tex+((ty>>sy)&my)+((tx>>sx)&mx)]];
        if(color!==alpha){H[target+j]=color;H[zb+j]=depth;SCENE.c[target+j-SCENE.base]=color+1}
      }
      width=width+dw|0;

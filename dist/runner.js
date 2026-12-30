@@ -1,5 +1,5 @@
-/* Runs on a dedicated thread. Only a 320 x 240 RGB565 image and I/O
-   events cross the worker boundary. No guest network or native file I/O. */
+/* The guest keeps its 320 x 240 framebuffer. Only the host presentation
+   and coverage mask can grow. No guest network or native file I/O. */
 'use strict';
 if(typeof machine==='undefined')importScripts('abi.js','spans.js','arm.js','brew.js','levels.js','story.js');
 let game,files,mode='',stopped=true,interval,last=0,exiting=false,saved,paused=false,boost=false;
@@ -15,7 +15,10 @@ const stickAxes=[0,0],lookDelta=[0,0],turnAxes=[0,0];
 const tileTaps=[],menuSteps=[];
 let manualView=0,walkRate=1,lookRate=1;
 let autoRescue=true,autoLock=false;
+let renderScale=1,bilinear=false;
 function setPreferences(values){
+ renderScale=[2,3].includes(values?.renderScale)?values.renderScale:1;
+ bilinear=values?.bilinear===true;
  const rate=(value,low,high)=>Number.isFinite(value)?Math.max(low,Math.min(high,value))/100:1;
  walkRate=rate(values?.walk,50,200);
  lookRate=rate(values?.look,25,250);
@@ -464,12 +467,16 @@ function equipStep(){
 
 function draw(){
  const pixels=game.screen().slice(),mask=new Uint8Array(pixels.length);
- // Skip pixels overwritten by the HUD after the scene was drawn.
- for(let i=0;i<pixels.length;i++)mask[i]=SCENE.c[i]===pixels[i]+1;
- SCENE.c.fill(0);
  if(journey?.sentries&&mode==="play")for(const s of journey.sentries)voltageFX(pixels,s,playerView());
  if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
- postMessage({type:'frame',viewUpdated,data:pixels,mask,mode,gearInfo:gearState(),pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
+ // Keep both native HUD and host effects out of the scaled 3D pass.
+ for(let i=0;i<pixels.length;i++)mask[i]=SCENE.c[i]===pixels[i]+1;
+ let output={data:pixels,mask};
+ if(mode==='play'&&SCENE.scale>1){
+   output=composeScene(pixels,mask);
+ }
+ SCENE.c.fill(0);
+ postMessage({type:'frame',viewUpdated,...output,mode,gearInfo:gearState(),pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[output.data.buffer,output.mask.buffer]);
 }
 function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='play'&&journey?.arena&&!journey.released&&drainInput(action))return;
  if(!game||stopped||paused||entering)return;
@@ -525,6 +532,7 @@ function run(){
  try{
    const start=performance.now();
    viewUpdated=false;
+   beginScene(mode==='play'?renderScale:1,mode==='play'&&bilinear);
    // Insert a draw between normal worker ticks. No extra timer polls,
    // AI steps, trigger processing or input repeats at 60 FPS.
    const elapsed=start-last;

@@ -102,6 +102,9 @@ Tap the gear in the top-right corner or press the comma key. The player pauses g
 - Walking speed ranges from 50% to 200% for the joystick and keyboard, including strafing and diagonal movement. Game time, enemy speed and cutscenes stay unchanged.
 - Camera sensitivity ranges from 25% to 250% for horizontal and vertical swipes and mouse drags. The original keypad turns still use their fixed steps.
 - **Framerate** defaults to Original (approximately 13 camera updates per second). Choose 30 or 60 for smoother movement in either part. At 60, the worker inserts an extra camera draw when time permits without ticking gameplay again. Turning uses the latest look direction. Walking blends the last two eye positions, which adds a small visual delay. Character poses, first-person hand and weapon motion, and sliding door positions blend between consecutive updates during drawing. This adds up to about one simulation step of visual delay. Door collision and locks still follow the game. AI, hit detection and weapon timing stay on the original 13 Hz clock. Menus and cutscenes keep their existing timing. Slower devices can miss the target.
+- **3D resolution** selects 1× (320 × 240, default), 2× (640 × 480) or 3× (960 × 720). The browser redraws textured triangles at the selected size. HUD, menus, overlays and touch input keep their original coordinates. Unsupported effects use the original pixels. Higher settings increase CPU load and can reduce frame rate. Try 2× first.
+- **Texture filtering** defaults to **Off**. Choose **Bilinear** to blend neighboring texture colors at any 3D resolution. This smooths blocky textures and can soften fine detail.
+- **Anti-aliasing** defaults to **Off**. Select **FXAA** to smooth jagged edges. The game remembers your previous choice. This setting works independently of texture filtering.
 - **Show FPS** displays the measured camera refresh rate under the BioShock 3D logo during play. It excludes repeated frames and HUD-only changes.
 - **Auto rescue** starts on. It returns you to the last confirmed ground after about two seconds of failed floor checks, even if you hover at the same height. It waits during scripts, pauses and loading.
 
@@ -239,3 +242,10 @@ The two launch states and the fast paths are specific to version 1.5.2.1. Replac
 Run `node dev/fps.cjs` for matched 1A and 5A pans at Original, 30 and 60. The test compares the gameplay camera position and orientation on every sample and counts changes in a band of the guest framebuffer before browser overlays. It uses deterministic worker clocks, so it measures view cadence rather than device performance.
 
 Run `bash dev/compare_graphics/fps.sh` with Node and FFmpeg (including drawtext) for the longer Original versus 30 comparisons. It writes `FPS-Part1.mp4`, `FPS-Part2.mp4` and `FPS-Grid.mp4` under `outputs/`. Both sides use enhanced assets, perspective correction and geometry stabilization. Each clip plays once at normal speed and once at half speed.
+
+
+### Comparing texture filtering and resolution
+
+Run `bash dev/combat-comparison/compare.sh` to prepare the reference frames and audio, then `bash dev/compare_graphics/detail.sh`. Allow another 3 GB of disk space. Add `encode` to the second command to reuse the captured frames.
+
+The two 12-second videos and four PNGs in `outputs/detail/` use the landing pan, teddy bear orbit and opening seconds of the Bouncer fight. Filtering compares nearest and bilinear at 1×. Resolution compares 1× and 3× with bilinear on. Both use the same 60 Hz capture clock with perspective correction and geometry stabilization enabled. They capture the worker output before optional display FXAA. The capture clock does not measure real-time performance.

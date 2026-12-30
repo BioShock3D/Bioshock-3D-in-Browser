@@ -130,6 +130,11 @@ lockSwitch.onchange=()=>{
  saveAutoLock(lockSwitch.checked);
  post('autoLock',lockSwitch.checked);
 };
+const scaleChoices=[1,2,3];
+function showPair(off,on,enabled){
+ byId(off).setAttribute('aria-pressed',String(!enabled));
+ byId(on).setAttribute('aria-pressed',String(enabled));
+}
 const perspectiveSwitch=byId('perspective');
 const geometrySwitch=byId('geometry');
 const fpsSwitch=byId('showFPS'),rateChoices=[0,30,60];
@@ -151,6 +156,12 @@ enhancedSwitch.onchange=()=>{
 const rescueSwitch=byId('autoRescue');
 const sliders=[['walk',byId('walkSpeed'),byId('walkValue')],['look',byId('lookSpeed'),byId('lookValue')]];
 function showPreferences(values){
+ controlPrefs.bilinear=values?.bilinear===true;
+ showPair('filterOff','bilinear',controlPrefs.bilinear);
+ showPair('aaOff','fxaa',smooth);
+ const scale=controlPrefs.renderScale=scaleChoices.includes(values?.renderScale)?values.renderScale:1;
+ for(const n of scaleChoices)byId('scale'+n).setAttribute('aria-pressed',String(scale===n));
+ byId('scaleHint').textContent=(320*scale)+' × '+(240*scale)+' pixels. Higher settings may lower FPS. HUD and menus stay at original resolution.';
  perspectiveSwitch.checked=controlPrefs.perspective=values?.perspective===true;
  geometrySwitch.checked=controlPrefs.geometry=values?.geometry===true;
  const rate=values?.framerate??(values?.smoothView===true?30:0);
@@ -186,12 +197,24 @@ readPreferences();
 for(const [key,input] of sliders){
  input.oninput=()=>changePreferences({...controlPrefs,[key]:Number(input.value)});
 }
+byId('filterOff').onclick=()=>changePreferences({...controlPrefs,bilinear:false});
+byId('bilinear').onclick=()=>changePreferences({...controlPrefs,bilinear:true});
+for(const n of scaleChoices)byId('scale'+n).onclick=()=>changePreferences({...controlPrefs,renderScale:n});
 perspectiveSwitch.onchange=()=>changePreferences({...controlPrefs,perspective:perspectiveSwitch.checked});
 geometrySwitch.onchange=()=>changePreferences({...controlPrefs,geometry:geometrySwitch.checked});
 for(const n of rateChoices)byId('rate'+n).onclick=()=>changePreferences({...controlPrefs,framerate:n});
 fpsSwitch.onchange=()=>changePreferences({...controlPrefs,showFPS:fpsSwitch.checked});
 rescueSwitch.onchange=()=>changePreferences({...controlPrefs,autoRescue:rescueSwitch.checked});
-byId('defaults').onclick=()=>{enhancedSwitch.checked=true;enhancedSwitch.onchange();changePreferences({walk:100,look:100,autoRescue:true})};
+// FXAA is a display-only setting. Keep the existing saved toolbar preference.
+function setAA(enabled){
+ smooth=enabled;
+ showPair('aaOff','fxaa',enabled);
+ try{localStorage.setItem('rapture.fxaa',enabled?'1':'0')}catch{}
+ if(drawn)present();
+}
+byId('aaOff').onclick=()=>setAA(false);
+byId('fxaa').onclick=()=>setAA(true);
+byId('defaults').onclick=()=>{setAA(false);enhancedSwitch.checked=true;enhancedSwitch.onchange();changePreferences({walk:100,look:100,autoRescue:true})};
 byId('recover').onclick=()=>{resetInput();post('recover');prefsDialog.close()};
 byId('settings').onclick=()=>{prefsDialog.showModal();syncPause()};
 byId('settingsDone').onclick=()=>prefsDialog.close();
@@ -702,9 +725,6 @@ function syncPause(){
 }
 window.addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseFilm();syncPause()});
 for(const dialog of [guide,promptBox,prefsDialog,picker,journal,chapterChoice,keypad])dialog.addEventListener('close',syncPause);
-const aa=byId('fxaa'),showAA=()=>{aa.style.opacity=smooth?'1':'.4';aa.setAttribute('aria-pressed',smooth)};
-showAA();
-aa.onclick=()=>{smooth=!smooth;showAA();try{localStorage.setItem('rapture.fxaa',smooth?'1':'0')}catch(e){}if(drawn)present()};
 byId('controls').onclick=()=>{guide.showModal();syncPause()};
 byId('guideDone').onclick=()=>guide.close();
 byId('titleReturn').onclick=()=>{

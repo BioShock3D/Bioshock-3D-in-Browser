@@ -1,7 +1,16 @@
 'use strict';
 const byId=id=>document.getElementById(id),body=document.body,screenView=byId('screen');
-const ctx=screenView.getContext('2d',{alpha:false}),img=ctx.createImageData(320,240);
-const rgba=new Uint32Array(img.data.buffer),rgb=new Uint32Array(65536);
+const ctx=screenView.getContext('2d',{alpha:false}),rgb=new Uint32Array(65536);
+let img,rgba,frame,luma,renderWidth;
+function resizeFrame(scale){
+ renderWidth=screenView.width=320*scale;
+ screenView.height=240*scale;
+ img=ctx.createImageData(renderWidth,screenView.height);
+ rgba=new Uint32Array(img.data.buffer);
+ frame=new Uint32Array(rgba.length);
+ luma=new Int16Array(rgba.length);
+}
+resizeFrame(1);
 for(let i=0;i<65536;i++){
  const r=i>>>11,g=i>>5&63,b=i&31;
  rgb[i]=0xff000000|(b<<3|b>>2)<<16|(g<<2|g>>4)<<8|(r<<3|r>>2);
@@ -91,13 +100,13 @@ function mute(set){
  if(master)master.gain.value=muted?0:1;
  try{localStorage.setItem('rapture.muted',muted?'1':'0')}catch{}
 }
-const frame=new Uint32Array(76800),luma=new Int16Array(76800);
-let smooth=true,drawn=false,scene=null;
-try{smooth=localStorage.getItem('rapture.fxaa')!=='0'}catch(e){}
+
+let smooth=false,drawn=false,scene=null;
+try{smooth=localStorage.getItem('rapture.fxaa')==='1'}catch(e){}
 function fxaa(src,out){
- const W=320,H=240,{min,max,abs}=Math;
+ const W=renderWidth,H=src.length/W,{min,max,abs}=Math;
  out.set(src);
- for(let i=0;i<76800;i++){const c=src[i];luma[i]=((c&255)*77+(c>>>8&255)*151+(c>>>16&255)*28)>>8}
+ for(let i=0;i<src.length;i++){const c=src[i];luma[i]=((c&255)*77+(c>>>8&255)*151+(c>>>16&255)*28)>>8}
  const mix=(a,b,t)=>a+(b-a)*t;
  const sample=(x,y,s)=>{
   const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,p=y0*W+x0;
@@ -154,7 +163,8 @@ function handle({data:{type,data,mask,mode:state,gearInfo,pauseMenu:inPause,arro
      body.classList.toggle('intro',mode==='film'||mode==='story'||mode==='loading');
      byId('loading').hidden=true;loaded=true;byId('dev').disabled=false;
    }
-   for(let i=0;i<76800;i++)frame[i]=rgb[data[i]];
+   if(frame.length!==data.length)resizeFrame(Math.sqrt(data.length/76800));
+   for(let i=0;i<data.length;i++)frame[i]=rgb[data[i]];
    scene=mask;present();
    showCompass(arrow);
    if(state==='play')measureFPS(viewUpdated,performance.now());

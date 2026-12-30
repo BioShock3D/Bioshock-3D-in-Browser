@@ -50,7 +50,6 @@
  <div class="brand"><svg><use href="#city"/></svg><span>BioShock <b>3D</b></span><small id="fpsCounter" hidden>— FPS</small></div>
  <nav aria-label="Player settings">
   <button id="dev" title="Dev menu (L)" aria-label="Dev menu" aria-haspopup="dialog" aria-controls="levelPicker" disabled><svg><use href="#plans"/></svg><b id="devLabel">Dev</b></button>
-  <button id="fxaa" title="FXAA" aria-label="FXAA">FXAA</button>
   <button id="controls" title="Controls (H)" aria-label="Controls"><svg><use href="#gamepad"/></svg><span>Controls</span></button>
   <button id="settings" title="Settings (comma)" aria-label="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg><use href="#gear"/></svg><span>Settings</span></button>
   <i></i>
@@ -265,6 +264,31 @@
    <button type="button" id="rate60" aria-pressed="false">60</button>
   </div>
   <p id="rateHint">Original targets 13 FPS. Higher frame rates require a faster device.</p>
+ </div>
+ <div class="setting">
+  <div class="settingLabel"><label id="scaleTitle">3D resolution</label></div>
+  <div class="rateButtons scaleButtons" role="group" aria-labelledby="scaleTitle" aria-describedby="scaleHint">
+   <button type="button" id="scale1" aria-pressed="true">1×</button>
+   <button type="button" id="scale2" aria-pressed="false">2×</button>
+   <button type="button" id="scale3" aria-pressed="false">3×</button>
+  </div>
+  <p id="scaleHint"></p>
+ </div>
+ <div class="setting">
+  <div class="settingLabel"><label id="filterTitle">Texture filtering</label></div>
+  <div class="rateButtons graphicsPair" role="group" aria-labelledby="filterTitle" aria-describedby="filterHint">
+   <button type="button" id="filterOff" aria-pressed="true">Off</button>
+   <button type="button" id="bilinear" aria-pressed="false">Bilinear</button>
+  </div>
+  <p id="filterHint">Bilinear filtering smooths blocky textures on 3D surfaces.</p>
+ </div>
+ <div class="setting">
+  <div class="settingLabel"><label id="aaTitle">Anti-aliasing</label></div>
+  <div class="rateButtons graphicsPair" role="group" aria-labelledby="aaTitle" aria-describedby="aaHint">
+   <button type="button" id="aaOff" aria-pressed="true">Off</button>
+   <button type="button" id="fxaa" aria-pressed="false">FXAA</button>
+  </div>
+  <p id="aaHint">FXAA softens jagged edges in the 3D scene.</p>
  </div>
  </div>
  <div class="rescueOptions">

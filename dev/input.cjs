@@ -124,6 +124,21 @@ async function check(){
    get('rate'+n).click();assert.equal(rates().framerate,n);
    assert.equal(get('rate'+n)['aria-pressed'],'true');
  }
+ const selected=id=>get(id)['aria-pressed']==='true';
+ assert(!html.slice(0,html.indexOf('</header>')).includes('id="fxaa"'));
+ assert(selected('filterOff')&&!selected('bilinear'));
+ assert(selected('aaOff')&&!selected('fxaa'));
+ get('fxaa').click();
+ get('bilinear').click();
+ get('bilinear').click();
+ assert(selected('bilinear')&&!selected('filterOff')&&rates().bilinear);
+ assert(selected('fxaa')&&!selected('aaOff'));
+ get('filterOff').click();assert.equal(rates().bilinear,false);
+ get('bilinear').click();
+ for(const n of [3,1,2]){
+   get('scale'+n).click();assert.equal(rates().renderScale,n);
+   assert.equal(get('scale'+n)['aria-pressed'],'true');
+ }
  fps.checked=true;fps.onchange();assert.equal(counter.hidden,false);
  vm.runInContext('for(let i=0;i<=60;i++)measureFPS(i%2===0,1000+i*1000/60)',context);
  assert.equal(counter.textContent,'30 FPS');
@@ -138,15 +153,19 @@ async function check(){
  rescue.checked=false;rescue.onchange();
  set(walking,70);set(camera,175);
  assert.equal(get('walkValue').textContent,'70%');assert.equal(get('lookValue').textContent,'175%');
- assert.deepEqual(config(),{walk:70,look:175,autoRescue:false,perspective:true,geometry:true,framerate:60,showFPS:true});assert.equal(rates().autoRescue,false);
+ assert.deepEqual(config(),{walk:70,look:175,autoRescue:false,perspective:true,geometry:true,framerate:60,showFPS:true,bilinear:true,renderScale:2});assert.equal(rates().autoRescue,false);
  assert.equal(rates().walk,70);assert.equal(rates().look,175);
  get('settingsDone').click();assert(!dialog.open);assert.deepEqual(outgoing.at(-1),['pause',false]);
  // Restore the saved values using the same startup code as a fresh page.
  vm.runInContext('showPreferences(null);readPreferences()',context);
+ assert.equal(get('scale2')['aria-pressed'],'true');assert(selected('bilinear')&&!selected('filterOff'));
+ assert(selected('fxaa')&&!selected('aaOff'));
  assert.equal(get('rate60')['aria-pressed'],'true');assert.equal(fps.checked,true);assert.equal(correction.checked,true);assert.equal(geometry.checked,true);
  assert.equal(walking.value,'70');assert.equal(camera.value,'175');assert.equal(rescue.checked,false);
  assert(!html.includes('id="quick"'));
  vm.runInContext("post('load','arrival')",context);await phase('play');
+ await waitFor(()=>get('screen').width===640,'2x gameplay canvas');
+ assert.equal(get('screen').height,480);
  context.events.keydown({code:'Comma',target:body,preventDefault(){}});
  assert(dialog.open);assert.deepEqual(outgoing.at(-1),['pause',true]);
  const countPaused=outgoing.length;
@@ -154,7 +173,7 @@ async function check(){
  assert.equal(outgoing.length,countPaused,'slider adjustment reached keypad');
  get('defaults').click();assert.equal(rates().walk,100);assert.equal(rates().look,100);
  assert.equal(get('rate0')['aria-pressed'],'true');assert.equal(counter.hidden,true);assert.equal(geometry.checked,false);assert.equal(correction.checked,false);assert.equal(rates().perspective,false);
- assert.deepEqual(config(),{walk:100,look:100,autoRescue:true,perspective:false,geometry:false,framerate:0,showFPS:false});assert.equal(rates().autoRescue,true);
+ assert.deepEqual(config(),{walk:100,look:100,autoRescue:true,perspective:false,geometry:false,framerate:0,showFPS:false,bilinear:false,renderScale:1});assert.equal(rates().autoRescue,true);
  assert.equal(rescue.checked,true);assert.equal(walking.value,'100');assert.equal(camera.value,'100');
  get('settingsDone').click();assert(!dialog.open);assert.deepEqual(outgoing.at(-1),['pause',false]);
  console.log('Settings pause, independent sliders, persistence, keyboard handling, defaults and resume passed.');
@@ -162,7 +181,10 @@ async function check(){
  assert.equal(enhanced.checked,true);
  enhanced.checked=false;enhanced.onchange();assert.equal(storage.get('rapture.enhanced'),'0');
  enhanced.checked=true;enhanced.onchange();assert.equal(storage.get('rapture.enhanced'),'1');
+ assert(selected('filterOff')&&!selected('bilinear'));
  const aa=get('fxaa');
+ assert(selected('aaOff')&&!selected('fxaa'));assert.equal(storage.get('rapture.fxaa'),'0');
+ aa.click();
  assert.equal(String(aa['aria-pressed']),'true');
  const start=frames.at(-1);
 
@@ -182,7 +204,8 @@ async function check(){
  const [raw,filtered,mask]=vm.runInContext('[frame,rgba.slice(),scene]',context);
  assert(filtered.some((pixel,i)=>pixel!==raw[i]),'AA did not affect the 3D scene');
  assert(filtered.every((pixel,i)=>mask[i]||pixel===raw[i]),'AA changed an unmasked pixel');
- aa.click();
+ get('aaOff').click();
+ get('aaOff').click();
  assert.equal(storage.get('rapture.fxaa'),'0');
  assert(vm.runInContext('rgba.every((c,i)=>c===frame[i])',context));
  aa.click();
