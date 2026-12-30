@@ -342,10 +342,95 @@ refreshKeys();
 let stickPointer=null,viewPointer=null,attackPointer=null;
 function panelOpen(){return layoutEditor.active||byId('finalChoice').open||guide.open||promptBox.open||prefsDialog.open||picker.open||cinema.open||journal.open||chapterChoice.open||keypad.open}
 const gearPanel=byId('gearPanel'),gearDial=byId('gearDial');
-const gearNames=['Wrench','Revolver','Machine Gun','Shotgun','Grenade Launcher','Electro Bolt','Incinerate!','Telekinesis',
- 'Pistol Rounds','Armor-piercing Pistol','Anti-personnel Pistol',
- 'Machine Gun Rounds','Armor-piercing Auto','Antipersonnel Auto',
- '00 Buck','Electric Buck','Exploding Buck','Frag Grenade'];
+// Both chapters use the same BREW executable. Read its selector dispatch
+// tables before the worker takes ownership of the bundle.
+function readGearCatalog(files){
+ const mod=files['bio3d.mod'],code=new DataView(mod.buffer,mod.byteOffset,mod.length);
+ const word=pc=>code.getUint32(pc-0x10000,true);
+ function check(ok){if(!ok)throw Error('Unsupported game selector data')}
+ function immediate(pc,op){
+   check(word(pc)>>>8===op);
+   return word(pc)&255;
+ }
+ function branch(pc,op){
+   check(word(pc)>>>24===op);
+   return pc+8+((word(pc)<<8)>>6);
+ }
+ function table(pc,count){
+   return Array.from({length:count},(_,i)=>branch(pc+4*i,0xea));
+ }
+ // The sprite index is passed in r1 after the draw size in r2.
+ function sprite(pc){
+   for(let p=pc;p<pc+32;p+=4)
+     if(word(p)>>>8===0xe3a010)return word(p)&255;
+   throw Error('Missing game selector sprite');
+ }
+ // Compare chain ending with a branch on inequality (last case falls through).
+ function cases(pc,cmp){
+   const ids=[];
+   for(let i=0;i<3;i++,pc+=8){
+     const slot=immediate(pc,cmp);
+     check(slot<3&&ids[slot]===undefined);
+     const target=branch(pc+4,i===2?0x1a:0x0a);
+     ids[slot]=sprite(i===2?pc+8:target);
+   }
+   return ids;
+ }
+ const weapons=table(0xb406c,1+immediate(0xb4060,0xe35100)).map(sprite);
+ const plasmids=cases(0xb4128,0xe35100);
+ const ammo=table(0x99e4c,1+immediate(0x99e3c,0xe35000)).slice(1).flatMap(pc=>{
+   for(let p=pc;p<pc+256;p+=4){
+     if(word(p)===0xe3570000)return cases(p,0xe35700);
+     // Single-ammo weapons call the sprite resolver directly.
+     if(word(p)>>>24===0xeb&&branch(p,0xeb)===0x3acf4)return [sprite(p-8)];
+   }
+   throw Error('Missing ammunition selector');
+ });
+ const columns=immediate(0x3ae08,0xe3a000),size=immediate(0x3ae10,0xe3a020);
+ const pack=files['bio1.dat'],dir=new DataView(pack.buffer,pack.byteOffset,pack.length);
+ const u32=p=>dir.getUint32(p,true),decode=new TextDecoder();
+ let atlas,names;
+ for(let i=0,p=8;i<u32(4);i++){
+   const length=u32(p+10),bytes=u32(p+6);p+=14;
+   const key=decode.decode(pack.subarray(p,p+length));p+=length;
+   const start=u32(p)+8;p+=4;
+   const data=pack.subarray(start,start+bytes);
+   if(key==='all_icons_35x35.bmp')atlas=data;
+   if(key==='weapons.txt')names=decode.decode(data).split(/\r?\n/).filter((_,n)=>n%3===1);
+ }
+ // HUD strings in atlas order, separated by the ammo count format.
+ const labels=decode.decode(mod.subarray(0x1330a8-0x10000,0x133194-0x10000)).split(/\0+/).map(s=>s.trim());
+ const bmp=new DataView(atlas.buffer,atlas.byteOffset,atlas.length);
+ const width=bmp.getUint32(18,true),height=bmp.getUint32(22,true),offset=bmp.getUint32(10,true);
+ check(bmp.getUint16(28,true)===8&&bmp.getUint32(30,true)===0&&columns*size<=width);
+ // Preserve the indexed palette and bottom-up DWORD-aligned scanlines.
+ function entry(cell,name){
+   const x=cell%columns*size,y=height-(Math.floor(cell/columns)+1)*size;
+   check(name&&y>=0);
+   const stride=(size+3)&~3,icon=new Uint8Array(offset+stride*size);
+   icon.set(atlas.subarray(0,offset));
+   // The original renderer keys out magenta. Match the medal rim at the clipped edge.
+   for(let p=54;p<offset;p+=4)
+     if(icon[p]===255&&!icon[p+1]&&icon[p+2]===255)icon.set([0x18,0x2b,0x39],p);
+   const header=new DataView(icon.buffer);
+   header.setUint32(2,icon.length,true);
+   header.setUint32(18,size,true);header.setUint32(22,size,true);
+   header.setUint32(34,stride*size,true);
+   for(let j=0;j<size;j++){
+     const p=offset+(y+j)*((width+3)&~3)+x;
+     icon.set(atlas.subarray(p,p+size),offset+j*stride);
+   }
+   return {name,cell,icon};
+ }
+ return [...weapons.map((id,i)=>entry(id,names[i])),
+   ...plasmids.map(id=>entry(id,labels[ammo.length+1+id-Math.min(...plasmids)])),
+   ...ammo.map(id=>entry(id,labels[id-Math.min(...ammo)].replace(/^(\d+ )([a-z])/,(_,n,c)=>n+c.toUpperCase())))];
+}
+let gearCatalog=[];
+function loadGear(files){
+ gearCatalog=readGearCatalog(files);
+ gearCatalog.forEach(({icon},id)=>gearDial.style.setProperty('--gear'+id,'url(data:image/bmp;base64,'+encode64(icon)+')'));
+}
 let gear=null,inventory=null;
 function beginGear(id,action,e){
  if(gear)return;
@@ -370,7 +455,7 @@ function beginGear(id,action,e){
 function paintGear(){
  const {slots,index}=gear,chosen=slots[index];
  const round=gear.rounds.find(r=>r.id===chosen);
- byId('gearName').textContent=gearNames[chosen];
+ byId('gearName').textContent=gearCatalog[chosen].name;
  byId('gearHelp').textContent=round
    ? (round.clip||round.reserve?round.clip+' loaded · '+round.reserve+' in reserve':'Empty · unavailable')
    : 'Select direction · Release to equip';

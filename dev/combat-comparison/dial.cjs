@@ -1,10 +1,7 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs');
 const renderWheel=require('../banner/wheel-overlay.cjs');
-const read=name=>fs.readFileSync(path.resolve(__dirname,'../../dist',name),'utf8');
 const tmp=process.cwd();
-for(const [,id,data] of read('game.css').matchAll(/--gear(\d+):url\(data:image\/png;base64,([^)]+)/g))
- fs.writeFileSync(path.join(tmp,id+'.png'),Buffer.from(data,'base64'));
 for(const tag of process.argv.slice(2)){
  const state=JSON.parse(fs.readFileSync(tag+'.json'));state.slots=state.slots.filter(n=>n<5);
  const p=Buffer.alloc(153600),rgb=Buffer.alloc(230400);
