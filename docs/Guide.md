@@ -101,9 +101,11 @@ Tap the gear in the top-right corner or press the comma key. The player pauses g
 
 - Walking speed ranges from 50% to 200% for the joystick and keyboard, including strafing and diagonal movement. Game time, enemy speed and cutscenes stay unchanged.
 - Camera sensitivity ranges from 25% to 250% for horizontal and vertical swipes and mouse drags. The original keypad turns still use their fixed steps.
+- **Framerate** defaults to Original (approximately 13 camera updates per second). Choose 30 or 60 for smoother movement in either part. At 60, the worker inserts an extra camera draw when time permits without ticking gameplay again. Turning uses the latest look direction. Walking blends the last two eye positions, which adds a small visual delay. Character poses, first-person hand and weapon motion, and sliding door positions blend between consecutive updates during drawing. This adds up to about one simulation step of visual delay. Door collision and locks still follow the game. AI, hit detection and weapon timing stay on the original 13 Hz clock. Menus and cutscenes keep their existing timing. Slower devices can miss the target.
+- **Show FPS** displays the measured camera refresh rate under the BioShock 3D logo during play. It excludes repeated frames and HUD-only changes.
 - **Auto rescue** starts on. It returns you to the last confirmed ground after about two seconds of failed floor checks, even if you hover at the same height. It waits during scripts, pauses and loading.
 
-Changes apply when you resume and save automatically in this browser when storage is available. **Reset to defaults** restores both sliders to 100% and turns Auto rescue on without affecting game saves. Choose **Done** to return.
+Changes apply when you resume and save automatically in this browser when storage is available. **Reset to defaults** restores both sliders to 100%, selects Original and hides the FPS counter and turns Auto rescue on without affecting game saves. Choose **Done** to return.
 
 ### Getting unstuck
 
@@ -230,3 +232,10 @@ The DAT directory begins with two little-endian 32-bit integers for version and 
 The worker normally compiles ARM blocks as needed. On hosts that disable dynamic compilation it can interpret instructions directly. The hosted version also loads a static cache of common blocks in this case. After changing the translator, regenerate the cache with `CACHE=1 ROUTE=1 LONG=1 node dev/smoke.cjs`. The offline version runs without that optional cache.
 
 The two launch states and the fast paths are specific to version 1.5.2.1. Replacing the executable requires a fresh boot, new snapshots and a review of these fast paths and the state detection in runner.js. The release includes both snapshots and converted audio so no Android runtime, soundfont or separate server is needed for offline play.
+
+
+### Comparing camera frame rates
+
+Run `node dev/fps.cjs` for matched 1A and 5A pans at Original, 30 and 60. The test compares the gameplay camera position and orientation on every sample and counts changes in a band of the guest framebuffer before browser overlays. It uses deterministic worker clocks, so it measures view cadence rather than device performance.
+
+Run `bash dev/compare_graphics/fps.sh` with Node and FFmpeg (including drawtext) for the longer Original versus 30 comparisons. It writes `FPS-Part1.mp4`, `FPS-Part2.mp4` and `FPS-Grid.mp4` under `outputs/`. Both sides use enhanced assets, perspective correction and geometry stabilization. Each clip plays once at normal speed and once at half speed.

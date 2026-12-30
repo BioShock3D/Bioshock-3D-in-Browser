@@ -124,7 +124,27 @@ function present(){
  if(smooth&&scene)fxaa(frame,rgba);else rgba.set(frame);
  ctx.putImageData(img,0,0);drawn=true;
 }
-function handle({data:{type,data,mask,mode:state,gearInfo,pauseMenu:inPause,arrow}}){
+// Count completed camera draws received by the main thread. HUD-only
+// changes and repeated original frames must not inflate the reading.
+const fpsCounter=byId('fpsCounter');
+let fpsStart=0,fpsLast=null,fpsCount=0;
+function resetFPS(){
+ fpsCounter.hidden=!controlPrefs.showFPS;
+ fpsCounter.textContent='— FPS';
+ fpsLast=null;fpsStart=fpsCount=0;
+}
+function measureFPS(updated,now){
+ if(fpsCounter.hidden)return;
+ if(fpsLast===null||now-fpsLast>500||now<fpsLast){
+   resetFPS();fpsStart=now;
+ }else if(updated)fpsCount++;
+ fpsLast=now;
+ if(now-fpsStart>=1000){
+   fpsCounter.textContent=Math.round(fpsCount*1000/(now-fpsStart))+' FPS';
+   fpsStart=now;fpsCount=0;
+ }
+}
+function handle({data:{type,data,mask,mode:state,gearInfo,pauseMenu:inPause,arrow,viewUpdated}}){
  if(type==='frame'){
    inventory=gearInfo;pauseMenu=!!inPause;
    if(state!==mode||!loaded){
@@ -137,6 +157,8 @@ function handle({data:{type,data,mask,mode:state,gearInfo,pauseMenu:inPause,arro
    for(let i=0;i<76800;i++)frame[i]=rgb[data[i]];
    scene=mask;present();
    showCompass(arrow);
+   if(state==='play')measureFPS(viewUpdated,performance.now());
+   else if(fpsLast!==null)resetFPS();
  }else if(type==='objective')showGoal(data);
  else if(type==='crossing')crossing(data);
  else if(type==='keypad')openLock(data);

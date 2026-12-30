@@ -132,6 +132,7 @@ lockSwitch.onchange=()=>{
 };
 const perspectiveSwitch=byId('perspective');
 const geometrySwitch=byId('geometry');
+const fpsSwitch=byId('showFPS'),rateChoices=[0,30,60];
 const controlPrefs={walk:100,look:100,autoRescue:true};
 const enhancedSwitch=byId('enhanced'),graphicsKey='rapture.enhanced';
 try{enhancedSwitch.checked=localStorage.getItem(graphicsKey)!=='0'}catch{enhancedSwitch.checked=true}
@@ -152,6 +153,11 @@ const sliders=[['walk',byId('walkSpeed'),byId('walkValue')],['look',byId('lookSp
 function showPreferences(values){
  perspectiveSwitch.checked=controlPrefs.perspective=values?.perspective===true;
  geometrySwitch.checked=controlPrefs.geometry=values?.geometry===true;
+ const rate=values?.framerate??(values?.smoothView===true?30:0);
+ controlPrefs.framerate=rateChoices.includes(rate)?rate:0;
+ for(const n of rateChoices)byId('rate'+n).setAttribute('aria-pressed',String(controlPrefs.framerate===n));
+ fpsSwitch.checked=controlPrefs.showFPS=values?.showFPS===true;
+ resetFPS();
  controlPrefs.autoRescue=values?.autoRescue!==false;
  rescueSwitch.checked=controlPrefs.autoRescue;
  for(const [key,input,output] of sliders){
@@ -182,6 +188,8 @@ for(const [key,input] of sliders){
 }
 perspectiveSwitch.onchange=()=>changePreferences({...controlPrefs,perspective:perspectiveSwitch.checked});
 geometrySwitch.onchange=()=>changePreferences({...controlPrefs,geometry:geometrySwitch.checked});
+for(const n of rateChoices)byId('rate'+n).onclick=()=>changePreferences({...controlPrefs,framerate:n});
+fpsSwitch.onchange=()=>changePreferences({...controlPrefs,showFPS:fpsSwitch.checked});
 rescueSwitch.onchange=()=>changePreferences({...controlPrefs,autoRescue:rescueSwitch.checked});
 byId('defaults').onclick=()=>{enhancedSwitch.checked=true;enhancedSwitch.onchange();changePreferences({walk:100,look:100,autoRescue:true})};
 byId('recover').onclick=()=>{resetInput();post('recover');prefsDialog.close()};
