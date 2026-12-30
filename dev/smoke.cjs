@@ -92,6 +92,18 @@ async function smoke(){
    }
    msg('load','arrival');
  }
+ // Two updates totaling 66 ms can fall between handset menu polls. Both wheel
+ // notches must reach the guest even when sent in the same browser turn.
+ msg('load','arrival');tick(20,45);
+ key('back');key('back',false);tick(6,36);
+ assert.equal(phase,'menu');
+ for(const ms of [33,31,33,33,31,35,37])tick(1,ms);
+ const menu=game.W[(playerView().scene+24)>>2];
+ assert.equal(game.B[menu+6],1); // Resume
+ msg('wheel','up');msg('wheel','up');
+ for(const ms of [31,35,31,35,37,34,36])tick(1,ms);
+ assert.equal(game.B[menu+6],7,'Two wheel notches should select Options past Quit');
+ msg('load','arrival');
  const start=pixels();key('up');tick(18);key('up',false);tick(2);show(2);
  assert.notEqual(start,pixels());
  key('right');tick(8);key('right',false);tick(2);show(3);

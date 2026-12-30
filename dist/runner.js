@@ -514,8 +514,9 @@ function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='pl
  // A held 1 or 3 opens the handset carousel, which expects keypad navigation.
  // Give every input device a single game tick per switch, including remaps.
  const cycle=id==='equip'||mode==='play'&&(k===0xe022||k===0xe024);
- // Quick taps must span a handset menu poll, even at high host frame rates.
- const until=inPauseMenu()?game.now+50:0;
+ // Two quick worker ticks can total 66 ms, just short of a handset
+ // menu poll. Keep each tap through a full poll before the next notch.
+ const until=inPauseMenu()?game.now+75:0;
  keys.set(id,{action,k,frames:0,up:cycle,repeat,until});
  if(first)game.key(k,true);
  if(mode==='title'){
