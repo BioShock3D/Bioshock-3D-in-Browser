@@ -1,5 +1,8 @@
 package app.bs3d;
 import android.os.Build;
+import android.content.Intent;
+import android.content.ActivityNotFoundException;
+import android.net.Uri;
 import android.app.Activity; import android.os.Bundle; import android.webkit.*; import android.view.*; import android.widget.Toast;
 public class Main extends Activity {
   WebView w; long back;
@@ -49,7 +52,19 @@ public class Main extends Activity {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     w=new WebView(this); w.setBackgroundColor(0xff000000);
     WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setMediaPlaybackRequiresUserGesture(false); s.setTextZoom(100);
-    w.setWebViewClient(new WebViewClient(){ public boolean shouldOverrideUrlLoading(WebView view,String url){return true;} }); w.setWebChromeClient(new WebChromeClient());
+    w.setWebViewClient(new WebViewClient(){
+      @Override public boolean shouldOverrideUrlLoading(WebView view,String url){
+        if ("https://hugohuang.com/".equals(url) ||
+            "https://github.com/BioShock3D/Bioshock-3D-in-Browser/issues/new".equals(url)){
+          try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+          catch (ActivityNotFoundException e){
+            Toast.makeText(Main.this,"No browser available",Toast.LENGTH_SHORT).show();
+          }
+        }
+        return true;
+      }
+    });
+    w.setWebChromeClient(new WebChromeClient());
     w.addJavascriptInterface(new GameWindow(),"GameWindow");
     getWindow().setStatusBarColor(0);
     getWindow().setNavigationBarColor(0);

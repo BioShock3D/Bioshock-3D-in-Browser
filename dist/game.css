@@ -23,6 +23,7 @@ nav button{height:44px;min-width:42px;font-size:16px;letter-spacing:.045em}
 nav button:hover{color:#fff;filter:drop-shadow(0 0 7px #ffd783)}
 nav button svg{width:25px;height:25px}
 nav button#controls svg{width:27px;height:27px}
+@media(max-width:850px){nav span{display:none}}
 nav i{height:20px;width:1px;background:#edd19866;margin:0 5px 0 12px}
 #sound:not(.off) svg+svg,#sound.off svg:first-child,#fullscreen:not(.on) svg+svg,#fullscreen.on svg:first-child{display:none}
 .rack{position:absolute;left:50%;top:calc((100% + var(--shelf) - var(--floor) - var(--panel)*.75 - 2 * var(--rim))/2);transform:translateX(-50%);width:calc(var(--panel) + var(--rim)*2)}
@@ -113,6 +114,11 @@ body[data-mode=pipes] .pipepad .ok{font-size:calc(var(--pad)*.145)}
 .battlepad button.use{left:2%;bottom:0;color:#9dfce9}
 .battlepad button.fire{right:1%;width:49%;bottom:12%;font-size:21px}
 dialog{max-width:min(92vw,530px);max-height:92dvh;overscroll-behavior:contain;background:linear-gradient(145deg,#113134,#091c20 60%,#07181b);color:#e8e9d8;border:1px solid #efcc85;padding:28px 31px 22px;box-shadow:0 0 0 5px #071613,0 0 0 6px #846837,0 24px 75px #000b;scrollbar-width:thin;touch-action:pan-y}
+#about{width:390px;text-align:center}
+#about img{border-radius:14px;margin-bottom:8px}
+#about p a{color:var(--teal);text-underline-offset:3px}
+#about .flat{display:flex;align-items:center;justify-content:center;text-decoration:none;letter-spacing:.06em;min-height:44px;height:auto;padding:8px}
+#about small{border-top:1px solid #edd19855;margin-top:18px;padding-top:14px}
 dialog::backdrop{background:#010c11c9;backdrop-filter:blur(5px)}
 .close{position:absolute;right:15px;top:15px;width:42px;height:42px}
 h1{color:var(--gold);font-size:31px}

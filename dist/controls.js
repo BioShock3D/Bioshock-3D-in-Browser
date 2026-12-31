@@ -1,6 +1,7 @@
 'use strict';
 const keypad=byId('keypad'),journal=byId('journal'),chapterChoice=byId('chapterChoice');
 const guide=byId('guide'),promptBox=byId('prompt'),stick=byId('stick'),knob=byId('knob');
+const aboutDialog=byId('about');
 const prefsDialog=byId('preferences'),prefsKey='rapture.controls.v1';
 const picker=byId('levelPicker'),plans=new Map();
 const areaNames={'1A':'Bathysphere Station','1B':'Kashmir Restaurant','2A':'Emergency Access',
@@ -340,7 +341,7 @@ byId('resetKeys').onclick=()=>{keyMap={...keyDefaults};mouseMap=[...mouseDefault
 guide.addEventListener('close',()=>{editing=null;refreshKeys()});
 refreshKeys();
 let stickPointer=null,viewPointer=null,attackPointer=null;
-function panelOpen(){return layoutEditor.active||byId('finalChoice').open||guide.open||promptBox.open||prefsDialog.open||picker.open||cinema.open||journal.open||chapterChoice.open||keypad.open}
+function panelOpen(){return layoutEditor.active||byId('finalChoice').open||aboutDialog.open||guide.open||promptBox.open||prefsDialog.open||picker.open||cinema.open||journal.open||chapterChoice.open||keypad.open}
 const gearPanel=byId('gearPanel'),gearDial=byId('gearDial');
 // Both chapters use the same BREW executable. Read its selector dispatch
 // tables before the worker takes ownership of the bundle.
@@ -823,7 +824,8 @@ function syncPause(){
  resetInput();post('pause',!!(panelOpen()||document.hidden));syncAudio()
 }
 window.addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseFilm();syncPause()});
-for(const dialog of [guide,promptBox,prefsDialog,picker,journal,chapterChoice,keypad])dialog.addEventListener('close',syncPause);
+for(const dialog of [aboutDialog,guide,promptBox,prefsDialog,picker,journal,chapterChoice,keypad])dialog.addEventListener('close',syncPause);
+byId('info').onclick=()=>{aboutDialog.showModal();syncPause()};
 byId('controls').onclick=()=>{guide.showModal();syncPause()};
 byId('guideDone').onclick=()=>guide.close();
 byId('titleReturn').onclick=()=>{

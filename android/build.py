@@ -38,7 +38,7 @@ if compat:
 else:
     shutil.copyfile(source, html)
 for path in ('drawable-nodpi/icon.jpg', 'mipmap/ic_launcher.jpg'):
-    shutil.copyfile(src / 'icon.jpg', work / 'res' / path)
+    shutil.copyfile(src.parent / 'dist' / 'android-icon.jpg', work / 'res' / path)
 shutil.copyfile(src / 'fg.xml', work / 'res/drawable-nodpi/fg.xml')
 shutil.copyfile(src / 'ic_launcher.xml', work / 'res/mipmap-anydpi-v26/ic_launcher.xml')
 manifest = (src / 'AndroidManifest.xml.in').read_text()

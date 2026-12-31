@@ -8,7 +8,8 @@ css=txt('game.css')
 for path,kind in [('jost.ttf','font/ttf'),('bebas.ttf','font/ttf'),('rapture.png','image/png'),('layout-320.webp','image/webp'),('layout-512.webp','image/webp')]:
  css=css.replace('url('+path+')','url(data:'+kind+';base64,'+encode(path)+')')
 html=txt('index.html').replace('<link rel="stylesheet" href="game.css">','<style>'+css+'</style>')
-html=html.replace('href="favicon.jpg"','href="data:image/jpeg;base64,'+encode("favicon.jpg")+'"')
+for image in ('favicon.jpg','android-icon.jpg'):
+ html=html.replace('"'+image+'"','"data:image/jpeg;base64,'+encode(image)+'"')
 worker='\n'.join(txt(name+'.js') for name in ('abi','spans','arm','brew','levels','story','runner'))
 head='<!--\nOffline port of BioShock 3D Mobile (BREW 1.5.2.1, Nokia 7705) with Part 2 development maps\nThe supplied game is © Take-Two Interactive Software.\nBREW ABI reference: Brew2Droid / Zeebx.\nFonts and notices\n'+txt('Jost-OFL.txt')+'\n'+txt('Bebas-OFL.txt')+'\n-->\n'
 html=html.replace('<script src="io.js"></script>',head+'<script type="text/plain" id="workerSource">\n'+worker+'</script>\n<script>\nwindow.workerCode=document.getElementById("workerSource").textContent;\nwindow.packaged='+json.dumps({name:encode(name+'.bin') for name in ['game','sound','part2']})+';\n'+txt('io.js')+'</script>')

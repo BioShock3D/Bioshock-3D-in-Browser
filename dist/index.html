@@ -52,6 +52,7 @@
   <button id="dev" title="Dev menu (L)" aria-label="Dev menu" aria-haspopup="dialog" aria-controls="levelPicker" disabled><svg><use href="#plans"/></svg><b id="devLabel">Dev</b></button>
   <button id="borderless" title="Borderless" aria-label="Borderless" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="2"/><path d="M10 12H5m3-3-3 3 3 3m6-3h5m-3-3 3 3-3 3"/></svg><span>Borderless</span></button>
   <button id="controls" title="Controls (H)" aria-label="Controls"><svg><use href="#gamepad"/></svg><span>Controls</span></button>
+  <button id="info" title="Info" aria-label="Info" aria-haspopup="dialog" aria-controls="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M11 11h1v6m-1.5 0h3M12 7.3v.4"/></svg><span>Info</span></button>
   <button id="settings" title="Settings (comma)" aria-label="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg><use href="#gear"/></svg><span>Settings</span></button>
   <i></i>
   <button id="sound" aria-label="Mute" title="Mute (M)"><svg><use href="#volume"/></svg><svg><use href="#quiet"/></svg></button>
@@ -250,6 +251,14 @@
   <button id="skipFilm" class="flat" hidden>Skip</button>
  </div>
 </dialog>
+<dialog id="about" aria-labelledby="aboutTitle">
+ <form method="dialog"><button class="close" aria-label="Close info"><svg><use href="#close"/></svg></button></form>
+ <img src="android-icon.jpg" width="64" height="64" alt="">
+ <h1 id="aboutTitle">BioShock 3D</h1>
+ <p>Created by Sushi (Hugo Huang)<br><a href="https://hugohuang.com/" target="_blank" rel="noopener noreferrer">hugohuang.com</a></p>
+ <a class="flat" href="https://github.com/BioShock3D/Bioshock-3D-in-Browser/issues/new" target="_blank" rel="noopener noreferrer">Report a bug or request a feature</a>
+ <small>BioShock 3D (BREW) · Nokia 7705 · 1.5.2.1<br>Studio Tridev / Indiagames · © 2007–2009 Take-Two Interactive Software</small>
+</dialog>
 <dialog id="preferences" aria-labelledby="settingsTitle">
  <form method="dialog"><button class="close" aria-label="Close settings"><svg><use href="#close"/></svg></button></form>
  <h1 id="settingsTitle"><svg><use href="#gear"/></svg>Settings</h1>
@@ -346,7 +355,6 @@
  <p><b>Dev menu</b> · Each fresh Dev start gives you $500, 7 first aid kits, 7 EVE hypos, 5 Auto-Hack Tools and gear from earlier maps. In 1A, find your first wrench and plasmid. On a tonic screen, use OK, select a slot with the stick and press LSK to equip. Each launch starts fresh. Open Dev again to return to the game you paused. Dev runs are temporary and leave both saves alone.</p>
  <p>For Part 1, press OK and select New Game. To save, use Pause, then Save. Choose Load in the game menu to return to that save on this browser.</p>
  <div class="guideActions"><button id="titleReturn" class="flat">Title screen</button><button id="guideDone" class="plaque">Done</button></div>
- <small>BioShock 3D · Nokia 7705 · BREW 1.5.2.1<br>Studio Tridev / Indiagames · © 2007–2009 Take-Two Interactive Software</small>
 </dialog>
 <dialog id="prompt"><h1>Return to title?</h1><p>Unsaved progress will be lost. Your saved game will stay on this browser.</p><div class="guideActions"><button class="flat" id="cancel">Cancel</button><button class="plaque" id="reset">Return</button></div></dialog>
 <script src="io.js"></script>
