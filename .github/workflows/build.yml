@@ -1,6 +1,12 @@
 name: Build and release
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Existing release to deploy to hugohuang.com (1.5.2 or v1.5.2)"
+        required: true
+        type: string
   push:
     branches: [main]
   pull_request:
@@ -11,7 +17,29 @@ permissions:
   contents: read
 
 jobs:
+  deploy-existing:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Dispatch website deployment for an existing HTML asset
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.WEBSITE_ACTIONS_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?Set WEBSITE_ACTIONS_TOKEN to dispatch the website workflow}"
+          tag="v${VERSION#v}"
+          [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)*([-+][0-9A-Za-z.-]+)?$ ]] || {
+            echo "::error::Enter a release version such as 1.5.2 or v1.5.2"
+            exit 1
+          }
+          curl -fsSL --retry 2 "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$tag" |
+            jq -e '[.assets[] | select(.state == "uploaded" and (.name | endswith(".html")))] | length == 1'
+          gh workflow run deploy.yml --repo Trenza1ore/Trenza1ore.github.io --ref main -f version="$tag"
+
   build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -114,3 +142,14 @@ jobs:
             echo "Published release missing"
             exit 1
           fi
+
+      - name: Refresh hugohuang.com after uploading all assets
+        if: github.repository == 'BioShock3D/Bioshock-3D-in-Browser' && !github.event.release.prerelease
+        env:
+          GH_TOKEN: ${{ secrets.WEBSITE_ACTIONS_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::notice::Website will pick up this release on its scheduled check."
+            exit 0
+          fi
+          gh workflow run deploy.yml --repo Trenza1ore/Trenza1ore.github.io --ref main
