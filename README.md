@@ -1,11 +1,45 @@
 <img width="1246" height="468" alt="patrol-v2" src="https://github.com/user-attachments/assets/c7c53535-432f-4b61-afba-5c98f06fc1a9" />
 
 
-Run Indiagames' 3D flip-phone adaptation of *BioShock* in a **modern browser** or **Android device**. This project consists of a JavaScript ARM emulator and a BREW compatibility layer to run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 software renderer. Control has been optimized for both mobile devices and PCs.
+Run Indiagames' 3D flip-phone adaptation of *BioShock* in a **modern browser** or **Android device**. A JavaScript ARM emulator and BREW compatibility layer run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 software renderer.
 
-**[Download the latest release](https://github.com/Trenza1ore/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough test checklist](docs/BioShock3D-Playthrough.md)
+**[Download the latest release](https://github.com/BioShock3D/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough test checklist](docs/BioShock3D-Playthrough.md)
 
 Open the release HTML for offline play, or install the APK on Android devices. Press **OK → New Game** for Part 1. Choose **Part 2** on the title screen to start in Fort Frolic. Each part has a separate save in your browser.
+
+## Features
+
+### Controls
+
+<img align="right" width="340" alt="Switching weapons and plasmids during a Bouncer fight" src="https://github.com/user-attachments/assets/b1f3980b-0bb7-4bac-b1de-66f5da99b432" />
+
+- **Weapon, plasmid and ammo wheels** — Hold **E** for weapons, **Q** for plasmids or **X** for ammo. Point and release to equip. On touch, hold and drag the matching button.
+- **Mouse and keyboard** — Move and strafe with **WASD**, aim with the mouse and left-click to fire. Remap keys and mouse buttons in **Controls**.
+- **Movement and aim** — Adjust walking speed and camera sensitivity independently.
+- **Touch controls** — Move with the stick, drag to aim while firing and tap tiles to hack.
+- **Custom layouts** — Drag buttons and the stick into place. Portrait, landscape and borderless layouts save separately.
+
+<br clear="right" />
+
+[View the desktop controls](https://github.com/user-attachments/assets/35d24a7b-9364-405e-8cbe-f96feefb6b52)
+
+### Graphics
+
+- **Borderless mode** — Widen the 3D view to fill a landscape screen while keeping menus at 4:3.
+- **Geometry stabilization** — Keep floors, walls and props steady as the camera moves.
+- **Perspective correction** — Reduce texture warping on surfaces viewed at an angle.
+- **30 or 60 FPS** — Smooth camera motion, enemies, attacks and doors, or keep the original 13 FPS target.
+- **Render resolution** — Draw the 3D scene at 2× or 3× while keeping the HUD the same size.
+- **Filtering and anti-aliasing** — Soften blocky textures with bilinear filtering and smooth jagged edges with FXAA.
+- **Enhanced graphics** — Switch to higher-detail characters, weapons and props from the OpenGL ES builds.
+
+[Watch the geometry and motion comparison](https://github.com/BioShock3D/Bioshock-3D-in-Browser/releases/tag/v1.4.0) · [Compare enhanced graphics](https://github.com/BioShock3D/Bioshock-3D-in-Browser/releases/tag/v1.2.0) · [Capture scripts](dev/compare_graphics/README.md)
+
+### Practice and recovery
+
+- **Level select** — Press **L** to jump to any of 17 maps with gear from earlier levels.
+- **Combat Test** — Try six encounters with all weapons and plasmids without changing your campaign save.
+- **Fall recovery** — Return to your last safe footing manually or automatically if you fall through a map.
 
 ## What’s restored
 
@@ -15,22 +49,6 @@ The [original mobile adaptation](https://bioshock.fandom.com/wiki/BioShock_3D_%2
 - **Part 2** adapts ten prototype maps to our engine. Browser scripts link 43 objectives across 13 visits, with diary clues, keypads, checkpoints, a 3D waypoint arrow and both surviving illustrated endings.
 - **Fontaine** has a reconstructed boss fight (still WIP) with a hackable security bot. Select **Dev → Part 2 → 11** to play it directly.
 - **Remaining gaps** include the Proving Grounds escort. Continuous playtesting is ongoing.
-
-## New features
-
-- Walk and strafe with the stick or WASD. Move camera with mouse on PC or touch & drag on touchscreens. Remap keys and mouse buttons in Controls. Adjust movement speed and camera sensitivity independently.
-- Hack by tapping tiles or using the stick and **Tile**. If you fall through the map, return to solid ground manually or enable automatic rescue.
-- **Enhanced graphics** uses higher-detail models and textures from the OpenGL ES builds. Level geometry is unchanged. Toggle it in Settings and reload to switch modes.
-- Open **Dev** with **L** to jump to any of the 17 maps with gear from earlier levels.
-- Try six **Combat Test** encounters with all weapons and plasmids, including Bouncer and Rosie patrols with Little Sisters. These sessions leave your campaign save untouched.
-
-
-<img width="2488" height="1280" alt="1591" src="https://github.com/user-attachments/assets/35d24a7b-9364-405e-8cbe-f96feefb6b52" />
-
-### Enhanced graphics
-https://github.com/user-attachments/assets/1f120edd-5a69-4289-be58-26f829074570
-
-Check [here](dev/compare_graphics/README.md) for scripts to generate these side-by-side comparison videos.
 
 ## Build and release
 
