@@ -9,37 +9,69 @@ Open the release HTML for offline play, or install the APK on Android devices. P
 
 ## Features
 
-### Controls
+<!-- GitHub editor: search for 'Upload' below to find the three WebP slots.
+     Use the generated image markup on its own line, with a blank line on either side.
+     For a refreshed wheel demo, replace the existing wheel image. -->
 
-<img align="right" width="340" alt="Switching weapons and plasmids during a Bouncer fight" src="https://github.com/user-attachments/assets/b1f3980b-0bb7-4bac-b1de-66f5da99b432" />
+<table>
+<tr>
+<th width="50%">Mouse and keyboard</th>
+<th width="50%">Weapon, plasmid and ammo wheels</th>
+</tr>
+<tr>
+<td valign="top">
 
-- **Weapon, plasmid and ammo wheels** — Hold **E** for weapons, **Q** for plasmids or **X** for ammo. Point and release to equip. On touch, hold and drag the matching button.
-- **Mouse and keyboard** — Move and strafe with **WASD**, aim with the mouse and left-click to fire. Remap keys and mouse buttons in **Controls**.
-- **Movement and aim** — Adjust walking speed and camera sensitivity independently.
+<!-- Upload pc-controls.webp here, replacing the desktop screenshot below. -->
+
+![Desktop controls](https://github.com/user-attachments/assets/35d24a7b-9364-405e-8cbe-f96feefb6b52)
+
+Move and strafe with **WASD**, aim with the mouse and left-click to fire. Remap keys and mouse buttons in **Controls**.
+
+Adjust walking speed and camera sensitivity independently.
+
+</td>
+<td valign="top">
+
+<p align="center"><img width="320" alt="Switching weapons and plasmids during a Bouncer fight" src="https://github.com/user-attachments/assets/b1f3980b-0bb7-4bac-b1de-66f5da99b432" /></p>
+
+Hold **E** for weapons, **Q** for plasmids or **X** for ammo. Point and release to equip. On touch, hold and drag the matching button.
+
+</td>
+</tr>
+<tr>
+<th>Geometry and motion</th>
+<th>Resolution and textures</th>
+</tr>
+<tr>
+<td valign="top">
+
+<!-- Upload geometry.webp here -->
+
+**Geometry stabilization** keeps floors and walls steady. **Perspective correction** reduces texture warping at an angle.
+
+Choose **30 or 60 FPS** for smoother movement and attacks, or keep the original 13 FPS target.
+
+</td>
+<td valign="top">
+
+<!-- Upload resolution.webp here -->
+
+Render the 3D scene at **2× or 3×** while keeping the HUD the same size. **Bilinear filtering** softens textures and **FXAA** smooths jagged edges.
+
+Enable **Enhanced graphics** for higher-detail models and textures from the OpenGL ES builds.
+
+</td>
+</tr>
+</table>
+
+- **Borderless mode** — Fill a landscape screen with a wider 3D view. Menus keep their 4:3 proportions.
 - **Touch controls** — Move with the stick, drag to aim while firing and tap tiles to hack.
-- **Custom layouts** — Drag buttons and the stick into place. Portrait, landscape and borderless layouts save separately.
-
-<br clear="right" />
-
-[View the desktop controls](https://github.com/user-attachments/assets/35d24a7b-9364-405e-8cbe-f96feefb6b52)
-
-### Graphics
-
-- **Borderless mode** — Widen the 3D view to fill a landscape screen while keeping menus at 4:3.
-- **Geometry stabilization** — Keep floors, walls and props steady as the camera moves.
-- **Perspective correction** — Reduce texture warping on surfaces viewed at an angle.
-- **30 or 60 FPS** — Smooth camera motion, enemies, attacks and doors, or keep the original 13 FPS target.
-- **Render resolution** — Draw the 3D scene at 2× or 3× while keeping the HUD the same size.
-- **Filtering and anti-aliasing** — Soften blocky textures with bilinear filtering and smooth jagged edges with FXAA.
-- **Enhanced graphics** — Switch to higher-detail characters, weapons and props from the OpenGL ES builds.
-
-[Watch the geometry and motion comparison](https://github.com/BioShock3D/Bioshock-3D-in-Browser/releases/tag/v1.4.0) · [Compare enhanced graphics](https://github.com/BioShock3D/Bioshock-3D-in-Browser/releases/tag/v1.2.0) · [Capture scripts](dev/compare_graphics/README.md)
-
-### Practice and recovery
-
+- **Custom layouts** — Move buttons and the stick. Save separate layouts for portrait, landscape and borderless play.
 - **Level select** — Press **L** to jump to any of 17 maps with gear from earlier levels.
 - **Combat Test** — Try six encounters with all weapons and plasmids without changing your campaign save.
 - **Fall recovery** — Return to your last safe footing manually or automatically if you fall through a map.
+
+[Geometry comparison](https://github.com/BioShock3D/Bioshock-3D-in-Browser/releases/tag/v1.4.0) · [Enhanced graphics comparison](https://github.com/BioShock3D/Bioshock-3D-in-Browser/releases/tag/v1.2.0) · [Capture scripts](dev/compare_graphics/README.md)
 
 ## What’s restored
 
