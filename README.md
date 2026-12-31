@@ -15,43 +15,31 @@ Open the release HTML for offline play, or install the APK on Android devices. P
 
 <table>
 <tr>
-<th width="33%">Mouse and keyboard</th>
+<th width="33%">Touch and remappable mouse & keyboard control</th>
 <th width="33%">Weapon, plasmid and ammo wheels</th>
-<th width="33%">Geometry and motion</th>
+<th width="33%">Stabilized geometry & high refresh rate</th>
 </tr>
 <tr>
 <td valign="top">
 
 <p align="center"><img width="384" height="222" alt="pc-controls" src="https://github.com/user-attachments/assets/43ba7c5e-01d6-4cfc-b7a9-276a7c30c224" /></p>
 
-
-Move and strafe with **WASD**, aim with the mouse and left-click to fire. Remap keys and mouse buttons in **Controls**.
-
-Adjust walking speed and camera sensitivity independently.
-
 </td>
 <td valign="top">
 
 <p align="center"><img width="320" alt="Switching weapons and plasmids during a Bouncer fight" src="https://github.com/user-attachments/assets/b1f3980b-0bb7-4bac-b1de-66f5da99b432" /></p>
-
-Hold **E** for weapons, **Q** for plasmids or **X** for ammo. Point and release to equip. On touch, hold and drag the matching button.
 
 </td>
 <td valign="top">
 
 <p align="center"><img width="600" height="282" alt="geometry" src="https://github.com/user-attachments/assets/1711d23b-1855-451c-95c1-9bd0c46d17ad" /></p>
 
-
-**Geometry stabilization** keeps floors and walls steady. **Perspective correction** reduces texture warping at an angle.
-
-Choose **30 or 60 FPS** for smoother movement and attacks, or keep the original 13 FPS target.
-
 </td>
 </tr>
 </table>
 
 - **Render resolution** — Draw the 3D scene at 2× or 3× original resolution.
-- **Filtering and anti-aliasing** — Soften blocky textures with bilinear filtering and smooth jagged edges with FXAA.
+- **Texture filtering and anti-aliasing** — Soften blocky textures with bilinear filtering and smooth jagged edges with FXAA.
 - **Enhanced graphics** — Switch to higher-detail characters, weapons and props from the OpenGL ES builds.
 - **Borderless mode** — Fill a landscape screen with a wider 3D view. Menus keep their 4:3 proportions.
 - **Touch controls** — Move with the stick, drag to aim while firing and tap tiles to hack.
