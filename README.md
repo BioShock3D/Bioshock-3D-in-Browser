@@ -15,15 +15,15 @@ Open the release HTML for offline play, or install the APK on Android devices. P
 
 <table>
 <tr>
-<th width="50%">Mouse and keyboard</th>
-<th width="50%">Weapon, plasmid and ammo wheels</th>
+<th width="33%">Mouse and keyboard</th>
+<th width="33%">Weapon, plasmid and ammo wheels</th>
+<th width="33%">Geometry and motion</th>
 </tr>
 <tr>
 <td valign="top">
 
-<!-- Upload pc-controls.webp here, replacing the desktop screenshot below. -->
+<p align="center"><img width="384" height="222" alt="pc-controls" src="https://github.com/user-attachments/assets/43ba7c5e-01d6-4cfc-b7a9-276a7c30c224" /></p>
 
-![Desktop controls](https://github.com/user-attachments/assets/35d24a7b-9364-405e-8cbe-f96feefb6b52)
 
 Move and strafe with **WASD**, aim with the mouse and left-click to fire. Remap keys and mouse buttons in **Controls**.
 
@@ -37,33 +37,22 @@ Adjust walking speed and camera sensitivity independently.
 Hold **E** for weapons, **Q** for plasmids or **X** for ammo. Point and release to equip. On touch, hold and drag the matching button.
 
 </td>
-</tr>
-<tr>
-<th>Geometry and motion</th>
-<th>Resolution and textures</th>
-</tr>
-<tr>
 <td valign="top">
 
-<!-- Upload geometry.webp here -->
+<p align="center"><img width="600" height="282" alt="geometry" src="https://github.com/user-attachments/assets/1711d23b-1855-451c-95c1-9bd0c46d17ad" /></p>
+
 
 **Geometry stabilization** keeps floors and walls steady. **Perspective correction** reduces texture warping at an angle.
 
 Choose **30 or 60 FPS** for smoother movement and attacks, or keep the original 13 FPS target.
 
 </td>
-<td valign="top">
-
-<!-- Upload resolution.webp here -->
-
-Render the 3D scene at **2× or 3×** while keeping the HUD the same size. **Bilinear filtering** softens textures and **FXAA** smooths jagged edges.
-
-Enable **Enhanced graphics** for higher-detail models and textures from the OpenGL ES builds.
-
-</td>
 </tr>
 </table>
 
+- **Render resolution** — Draw the 3D scene at 2× or 3× original resolution.
+- **Filtering and anti-aliasing** — Soften blocky textures with bilinear filtering and smooth jagged edges with FXAA.
+- **Enhanced graphics** — Switch to higher-detail characters, weapons and props from the OpenGL ES builds.
 - **Borderless mode** — Fill a landscape screen with a wider 3D view. Menus keep their 4:3 proportions.
 - **Touch controls** — Move with the stick, drag to aim while firing and tap tiles to hack.
 - **Custom layouts** — Move buttons and the stick. Save separate layouts for portrait, landscape and borderless play.
