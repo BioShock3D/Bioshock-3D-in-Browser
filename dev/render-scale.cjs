@@ -42,3 +42,40 @@ for(const scale of [2,3]){
  assert.notEqual(SCENE.color[scale-1],0x07e0);
 }
 console.log('Bilinear palette filtering, wrapping, color key, 2x/3x subpixels and HUD preservation passed.');
+
+// Exercise the borderless HUD compositor with distinct scene and overlay pixels.
+const runner=fs.readFileSync(__dirname+'/../dist/runner.js','utf8');
+const wideFrame=vm.runInNewContext('('+runner.slice(runner.indexOf('function wideFrame('))+')',{SCENE});
+for(const scale of [1,2,3]){
+ SCENE.scale=scale;
+ for(const width of [427,488,536]){
+   const src={data:new Uint16Array(76800*scale*scale).fill(0xf800)};
+   src.mask=new Uint8Array(src.data.length).fill(1);
+   const native=new Uint16Array(76800),hud=new Uint32Array(76800);
+   function put(x,y,color){
+     native[y*320+x]=color;
+     hud[y*320+x]=color+1;
+   }
+   const at=(x,y)=>(y*width*scale+x)*scale;
+   const center=(width-320)>>1,left=width-320-15;
+   for(const x of [161,229,230,319])for(const y of [15,59,60,62])put(x,y,0x1234);
+   const goal=wideFrame(src,hud,width,null,native,false,true);
+   for(const x of [161,229,230,319])for(const y of [15,59,60,62]){
+     assert.equal(goal.data[at(x+center,y)],0x1234);
+     assert.equal(goal.mask[at(x+center,y)],0);
+   }
+   hud.fill(0);native.fill(0);
+   put(244,194,0xeed5);put(244,195,0xeed5);
+   put(250,200,0x4321); // Portrait overlaps the caption during entry.
+   put(302,190,0x1234);
+   put(68,200,0xffff);put(100,200,0x2222);put(287,232,0xffff);
+   const diary=wideFrame(src,hud,width,null,native,true,false);
+   assert.equal(diary.data[at(left+250,59)],0x4321);
+   assert.equal(diary.data[at(left+302,49)],0x1234);
+   assert.equal(diary.data[at(left+68,59)],0xffff);
+   assert.equal(diary.data[at(left+100,59)],(0xf800&0xe79c)>>>2);
+   assert.equal(diary.data[at(left+287,91)],0xffff);
+   assert.equal(diary.data[at(center+68,168)],0xf800);
+ }
+}
+console.log('Borderless goal banners and audio diaries passed at 1x, 2x and 3x.');
