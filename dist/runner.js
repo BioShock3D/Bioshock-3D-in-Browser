@@ -487,7 +487,14 @@ function draw(){
    output=composeScene(pixels,mask);
  }
  const gearInfo=gearState();
- if(hud)output=wideFrame(output,hud,width,gearInfo,native);
+ if(hud){
+   // The scene owns the native message controller. Audio diary playback
+   // (0x11f7e8) and goal alerts (0x121000) set adjacent active flags.
+   const scene=playerView()?.scene,messages=scene&&game.W[(scene+36)>>2];
+   const diary=messages&&game.W[(messages+0x112e8)>>2]===1;
+   const goal=messages&&game.W[(messages+0x112ec)>>2]===1;
+   output=wideFrame(output,hud,width,gearInfo,native,diary,goal);
+ }
  SCENE.c.fill(0);
  postMessage({type:'frame',viewUpdated,...output,mode,gearInfo,pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[output.data.buffer,output.mask.buffer]);
 }
@@ -826,7 +833,7 @@ self.onmessage=({data:m})=>{
 
 // Restore square pixels and anchor HUD groups without stretching text.
 // Keep the dialogue band together, including its radio portrait.
-function wideFrame(src,hud,width,gear,native){
+function wideFrame(src,hud,width,gear,native,diary,goal){
  const scale=src.data.length===76800?1:SCENE.scale;
  const stride=width*scale,rows=240*scale;
  const data=new Uint16Array(stride*rows),mask=new Uint8Array(data.length);
@@ -843,7 +850,19 @@ function wideFrame(src,hud,width,gear,native){
  // The radio has the same brass top rail and dark bottom edge for
  // every speaker. Test the original pixels even on a black background.
  const radio=native&&native[185*320+302]===0xb388&&native[227*320+302]===0x2902;
- if(radio){
+ if(radio||diary){
+   // The diary portrait slides in and shrinks beside a tape reel.
+   // Its left brass rail covers some of the subtitle plate during entry.
+   let portrait=290;
+   if(diary){
+     portrait=289;
+     for(let x=240;x<289;x++){
+       if(native[194*320+x]===0xeed5&&native[195*320+x]===0xeed5){
+         portrait=x;break;
+       }
+     }
+   }
+   const top=diary?162:170,baseline=diary?194:192;
    // The handset pre-blends the subtitle plate into the 3D scene.
    // Recover white font pixels only. Shade the destination independently
    // at render resolution so the old view cannot travel with the text.
@@ -852,18 +871,20 @@ function wideFrame(src,hud,width,gear,native){
    for(let i=229*320;i<hud.length;i++)if(hud[i]===65536)nameLeft=Math.min(nameLeft,i%320);
    const left=Math.max(0,width-320-margin);
    const ratio=Math.min(1,width/320);
-   for(let dy=0;dy<70*scale;dy++){
-     const y=170+Math.floor(dy/scale);
+   for(let dy=0;dy<(240-top)*scale;dy++){
+     const y=top+Math.floor(dy/scale);
      for(let dx=0;dx<Math.min(320,width)*scale;dx++){
        const x=Math.floor(dx/(scale*ratio)),i=y*320+x;
-       const dest=(29*scale+dy)*stride+left*scale+dx;
-       const plate=y>=192&&y<226&&x>=5&&x<285;
+       const dest=((top-141)*scale+dy)*stride+left*scale+dx;
+       const plate=y>=baseline&&y<226&&x>=5&&x<Math.min(285,portrait);
        const name=y>=228&&x>=nameLeft-2;
        if(plate||name){
          if((plate?native[i]+1:hud[i])===65536){
            data[dest]=0xffff;mask[dest]=0;
          }else data[dest]=(data[dest]&0xe79c)>>>2;
-       }else if(x>=290&&x<=317&&y<=227){
+       }else if(diary&&x>=portrait&&y<=227){
+         if(hud[i]){data[dest]=native[i];mask[dest]=0}
+       }else if(!diary&&x>=290&&x<=317&&y<=227){
          if((y>=186&&y<=226)||hud[i]){
            data[dest]=native[i];mask[dest]=0;
          }
@@ -871,7 +892,7 @@ function wideFrame(src,hud,width,gear,native){
      }
    }
    // Leave independent center prompts and top status bars in their lanes.
-   for(let y=170;y<240;y++)hud.fill(0,320*y+(y<192?290:0),320*(y+1));
+   for(let y=top;y<240;y++)hud.fill(0,320*y+(y<baseline?portrait:0),320*(y+1));
  }
  // The native ammo selector replaces the lower-left subtitle strip.
  // Look for its solid circular badge, not sparse text or the dark caption plate.
@@ -894,7 +915,11 @@ function wideFrame(src,hud,width,gear,native){
    const x=i%320,y=i/320|0;
    const rounds=ammo&&y>=188&&x<165;
    const power=plasmid&&y>=188&&x>=215;
-   const shift=rounds?width-165-margin:y<60&&x<90?margin:power||y<60&&x>=230?width-320-margin:(width-320)>>1;
+   // The 159px goal banner (x=161..319) overlaps the compass and
+   // slides across both HUD cutoffs. Keep them together at native scale.
+   const center=(width-320)>>1;
+   const shift=goal&&y<64&&x>=90?Math.min(center,width-320):
+     rounds?width-165-margin:y<60&&x<90?margin:power||y<60&&x>=230?width-320-margin:center;
    const row=rounds||power?y-153:y>=caption?y-32:y;
    if(x+shift<0||x+shift>=width)continue;
    for(let j=0;j<scale;j++){
