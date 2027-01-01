@@ -15,9 +15,9 @@ Open the release HTML for offline play, or install the APK on Android devices. P
 
 <table>
 <tr>
-<th width="33%">Touch and remappable mouse & keyboard control</th>
+<th width="33%">Customizable touch & PC control</th>
 <th width="33%">Weapon, plasmid and ammo wheels</th>
-<th width="33%">Stabilized geometry & high refresh rate</th>
+<th width="33%">Stabilized geometry @ 30/60 fps</th>
 </tr>
 <tr>
 <td valign="top">
