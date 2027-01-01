@@ -22,17 +22,23 @@ Open the release HTML for offline play, or install the APK on Android devices. P
 <tr>
 <td valign="top">
 
-<p align="center"><img width="384" height="222" alt="pc-controls" src="https://github.com/user-attachments/assets/43ba7c5e-01d6-4cfc-b7a9-276a7c30c224" /></p>
+<p align="center">
+     <img width="384" height="216" alt="pc-control" src="https://github.com/user-attachments/assets/ab692db9-3a2e-4df3-be44-facd523a7185" />
+</p>
 
 </td>
 <td valign="top">
 
-<p align="center"><img width="320" alt="Switching weapons and plasmids during a Bouncer fight" src="https://github.com/user-attachments/assets/b1f3980b-0bb7-4bac-b1de-66f5da99b432" /></p>
+<p align="center">
+     <img width="384" height="216" alt="wheel" src="https://github.com/user-attachments/assets/25c76196-4ae1-4dd0-9f5b-8740eff2fffe" />
+</p>
 
 </td>
 <td valign="top">
 
-<p align="center"><img width="600" height="282" alt="geometry" src="https://github.com/user-attachments/assets/1711d23b-1855-451c-95c1-9bd0c46d17ad" /></p>
+<p align="center">
+     <img width="384" height="216" alt="geometry" src="https://github.com/user-attachments/assets/8c340aa9-1a0c-4c87-ac30-b8c029507387" />
+</p>
 
 </td>
 </tr>
