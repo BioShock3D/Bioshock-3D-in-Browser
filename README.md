@@ -1,7 +1,7 @@
 <img width="1246" height="468" alt="patrol-v2" src="https://github.com/user-attachments/assets/c7c53535-432f-4b61-afba-5c98f06fc1a9" />
 
 
-Run Indiagames' 3D flip-phone adaptation of *BioShock* in a **modern browser** or **Android device**. A JavaScript ARM emulator and BREW compatibility layer run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 software renderer.
+Run Indiagames' 3D flip-phone adaptation of *BioShock* in a **modern browser** or **Android device**. A JavaScript ARM emulator and BREW compatibility layer are developed to run the [Nokia 7705](https://www.mobilephonemuseum.com/phone-detail/7705-twist) version of the game (v1.5.2.1) with its original 320 × 240 software renderer (we support up to 3x original render resolution currently).
 
 **[Download the latest release](https://github.com/BioShock3D/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough test checklist](docs/BioShock3D-Playthrough.md)
 
