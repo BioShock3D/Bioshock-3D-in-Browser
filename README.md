@@ -79,7 +79,7 @@ Use GNU Make, Python 3.12, Node.js 24 and GNU sha256sum. The runtime bundles are
 
 Local builds use the highest numeric `vX.Y.Z` tag reachable from HEAD, or `0.0.1` without tags. Override it with `make build VERSION=1.2.0`. [GitHub Actions](.github/workflows/build.yml) appends `-dev` on pushes to main and pull requests and runs tests without publishing.
 
-To release, draft a GitHub Release targeting the desired commit and create a new tag such as `v1.2.0`. Write the notes or click **Generate release notes** to group merged PRs by [label](.github/release.yml). Publishing the release builds from its tag and attaches the HTML, web ZIP, checksums and, when [signing](android/README.md) is configured, both APKs. The workflow preserves the release text. Use numeric versions with minor and patch below 100 for Android.
+Use numeric versions with minor and patch below 100 for Android.
 
 ## Credits
 
